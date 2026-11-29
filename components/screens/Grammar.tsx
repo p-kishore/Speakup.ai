@@ -17,6 +17,7 @@ function Mark({ text, part, cls }: { text: string; part: string; cls: string }) 
 }
 
 function FixCard({ f, open, onToggle, idx }: { f: Fix; open: boolean; onToggle: () => void; idx: number }) {
+  const [voiceNote, setVoiceNote] = useState<string | null>(null)
   return (
     <motion.div layout initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: idx * 0.05 }} className="rounded-3xl bg-white border border-line shadow-soft overflow-hidden">
       <button onClick={onToggle} className="w-full text-left p-5 flex items-start gap-3">
@@ -35,7 +36,10 @@ function FixCard({ f, open, onToggle, idx }: { f: Fix; open: boolean; onToggle: 
               <div className="rounded-2xl bg-cream p-4"><div className="text-[11px] font-bold uppercase tracking-wider text-ink-mute">Why</div><p className="mt-1 text-sm text-ink-soft leading-relaxed">{f.why}</p></div>
               <div className="flex items-center justify-between flex-wrap gap-2 text-xs font-semibold text-ink-mute">
                 <span>From: {f.from}</span>
-                <button onClick={() => speak(f.instead)} className="flex items-center gap-1.5 rounded-full bg-sand px-3 h-8 text-ink hover:bg-[#ECDFCB]"><Volume2 size={14} /> Hear it</button>
+                <div className="flex items-center gap-2">
+                  {voiceNote && <span role="status">{voiceNote}</span>}
+                  <button onClick={() => { if (!speak(f.instead)) setVoiceNote('No browser voice. Read it aloud.') }} className="flex items-center gap-1.5 rounded-full bg-sand px-3 h-11 text-ink hover:bg-[#ECDFCB]"><Volume2 size={14} /> Hear it</button>
+                </div>
               </div>
             </div>
           </motion.div>

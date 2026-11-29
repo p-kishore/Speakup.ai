@@ -120,6 +120,22 @@ describe('overall score', () => {
     expect(strong.reliability.clarity).toBe('medium')
   })
 
+  it('caps absurd pace from a tiny duration and ignores NaN timestamps', () => {
+    const burst = words(Array.from({ length: 10 }, (_, i) => [`w${i}`, i * 0.02, i * 0.02 + 0.01] as [string, number, number]))
+    expect(paceWpm(burst, 0.2)).toBe(320)
+    expect(paceWpm([], 0)).toBe(0)
+    expect(paceWpm(words([['Hi', Number.NaN, 1]]), Number.NaN)).toBe(0)
+    const scored = scoreAll({ text: 'Hello there', words: [{ word: 'Hello', start: Number.NaN, end: 1 }], durationSec: Number.NaN })
+    expect(scored.pace).toBeGreaterThan(0)
+    expect(Number.isFinite(scored.fillersPerMin)).toBe(true)
+    expect(Number.isFinite(scored.structure)).toBe(true)
+  })
+
+  it('turns “have done … last week” into the simple past', () => {
+    const notes = findGrammar('We have done the mapping last week.')
+    expect(notes[0].instead.toLowerCase()).toContain('did the mapping last week')
+  })
+
   it('builds timestamps when the recogniser has no word times', () => {
     const stamps = synthesizeTimestamps('One two three four.', 4)
     expect(stamps).toHaveLength(4)

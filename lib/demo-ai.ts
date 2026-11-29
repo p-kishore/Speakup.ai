@@ -1,5 +1,5 @@
 import { scenarios } from '@/data/data'
-import { rewrites } from '@/data/data2'
+import { emailSample, rewrites, spokenBeats } from '@/data/data2'
 import type { ScoreResult } from './types'
 
 export interface RehearseTurn {
@@ -58,11 +58,11 @@ export function demoRewrite(text: string) {
   const hedges = /\b(basically|actually|just|kind of|sort of|i think|i feel like|maybe|slightly|a little bit|if that'?s okay|so)\b[,]?\s*/gi
   let s = text
     .replace(hedges, '')
-    .replace(/kindly do the needful/gi, 'could you action this')
+    .replace(/kindly do the needful/gi, 'Could you take care of this')
     .replace(/please find below/gi, '')
     .replace(/further to our discussion,?/gi, '')
     .replace(/revert( back)?/gi, 'get back to you')
-    .replace(/at the earliest/gi, 'by Thursday')
+    .replace(/at the earliest/gi, 'as soon as you can')
     .replace(/prepone/gi, 'move earlier')
     .replace(/\s+/g, ' ')
     .trim()
@@ -100,6 +100,33 @@ export function demoPrep(input: { day: string; kind: string; who: string; topic:
       { minutes: 2, title: 'Cheat-card', detail: 'Three phrases and your opening line, to read before you join.' },
     ],
   }
+}
+
+function sentenceCase(value: string) {
+  const t = value.replace(/\s+/g, ' ').trim()
+  if (!t) return t
+  return t.charAt(0).toUpperCase() + t.slice(1)
+}
+
+export function beatsForEmail(email: string) {
+  if (email.trim() === emailSample.trim()) return spokenBeats
+  const body = email
+    .replace(/^(?:hi|hello|dear)\s+[^,\n]+,?\s*/i, '')
+    .replace(/\b(?:regards|thanks|thank you|best wishes|best),?[\s\S]*$/i, '')
+  const { after } = demoRewrite(body.trim() || email)
+  const parts = after.split(/(?<=[.!?])\s+/).map(sentenceCase).filter((p) => p && !/^(hi|hello|dear)\b/i.test(p))
+  const useful = parts.filter((p) => p.split(/\s+/).length > 3 || /\d/.test(p))
+  const use = useful.length ? useful : parts
+  const headline = use[0] || after
+  const rawAsk = use.length > 1 ? use[use.length - 1] : 'Could you reply when you can?'
+  const ask = /^(could|can|would|will) you\b/i.test(rawAsk) ? rawAsk.replace(/[.]$/, '?') : rawAsk
+  const middle = use.slice(1, use.length > 1 ? -1 : undefined).filter((p) => p !== headline && p !== rawAsk)
+  const why = middle.join(' ') || 'That is the update.'
+  return [
+    { k: 'Headline', t: headline },
+    { k: 'Why', t: why },
+    { k: 'Ask', t: ask.endsWith('?') || ask.endsWith('.') ? ask : `${ask}.` },
+  ]
 }
 
 function clipWords(text: string, max: number) {

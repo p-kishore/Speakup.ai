@@ -8,6 +8,7 @@ import SubTabs from '@/components/SubTabs'
 import { Btn, Card, Chip, Rise, Stagger, cx, toneBg } from '@/components/ui'
 import type { Tone } from '@/lib/types'
 import { emailSample, rewrites, spokenBeats } from '@/data/data2'
+import { beatsForEmail } from '@/lib/demo-ai'
 import { speak } from '@/lib/speech'
 
 const HEDGES = /\b(basically|actually|just|kind of|sort of|i think|i feel like|maybe|slightly|a little bit|if that'?s okay|so)\b[,]?\s*/gi
@@ -67,14 +68,27 @@ function EmailMode() {
   const { go } = useNav()
   const [email, setEmail] = useState(emailSample)
   const [phase, setPhase] = useState<'idle' | 'think' | 'done'>('idle')
-  useEffect(() => { if (phase !== 'think') return; const t = setTimeout(() => setPhase('done'), 1500); return () => clearTimeout(t) }, [phase])
+  const [beats, setBeats] = useState(spokenBeats)
+  useEffect(() => {
+    if (phase !== 'think') return
+    let cancel = false
+    void fetch('/api/rewrite', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: email, mode: 'email' }) })
+      .then((r) => r.json())
+      .then((data) => {
+        if (cancel) return
+        setBeats(Array.isArray(data?.beats) && data.beats.length ? data.beats : beatsForEmail(email))
+      })
+      .catch(() => { if (!cancel) setBeats(beatsForEmail(email)) })
+      .finally(() => { if (!cancel) setPhase('done') })
+    return () => { cancel = true }
+  }, [phase, email])
   const render = (t: string) => t.split(/(\*\*[^*]+\*\*|\/)/).map((p, i) => p === '/' ? <span key={i} className="text-coral font-bold mx-1">/</span> : p.startsWith('**') ? <b key={i} className="text-white underline decoration-coral decoration-2 underline-offset-4">{p.slice(2, -2)}</b> : <span key={i}>{p}</span>)
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
       <Card className="p-5 sm:p-6">
         <div className="text-[11px] font-bold uppercase tracking-wider text-ink-mute flex items-center gap-1.5"><Mail size={12} /> Paste the email you’d send</div>
         <textarea value={email} onChange={(e) => { setEmail(e.target.value); setPhase('idle') }} rows={11} className="mt-2 w-full resize-none rounded-2xl border-2 border-line bg-cream/60 p-4 text-sm leading-relaxed outline-none focus:border-coral" />
-        <div className="mt-3 flex items-center justify-between gap-3 flex-wrap"><span className="text-xs font-semibold text-ink-mute">{email.split(/\s+/).filter(Boolean).length} words · about 45 s to read aloud</span><Btn onClick={() => setPhase('think')}><Wand2 size={16} /> Turn into speech</Btn></div>
+        <div className="mt-3 flex items-center justify-between gap-3 flex-wrap"><span className="text-xs font-semibold text-ink-mute">{email.split(/\s+/).filter(Boolean).length} words · about {Math.max(8, Math.round(email.split(/\s+/).filter(Boolean).length / 2.3))} s to read aloud</span><Btn onClick={() => setPhase('think')}><Wand2 size={16} /> Turn into speech</Btn></div>
       </Card>
       <AnimatePresence mode="wait">
         {phase === 'idle' && <motion.div key="i" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="rounded-[28px] border-2 border-dashed border-line p-8 text-center text-ink-soft"><Mic className="mx-auto text-coral" /><p className="mt-2 font-semibold">Emails are written for the eye. We rebuild yours for the ear: shorter sentences, the ask up front, and marks for where to pause.</p></motion.div>}
@@ -82,12 +96,12 @@ function EmailMode() {
         {phase === 'done' && (
           <motion.div key="d" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="rounded-[32px] bg-ink text-cream p-6 sm:p-7 relative overflow-hidden">
             <div className="absolute -left-10 -bottom-12 h-44 w-44 rounded-full bg-iris/40 blur-3xl" />
-            <div className="relative flex items-center justify-between flex-wrap gap-2"><Chip tone="coral"><Mic size={12} /> Spoken version · 18 s</Chip><span className="text-xs text-cream/60">/ = pause · underline = stress</span></div>
-            <div className="relative mt-4 space-y-4">{spokenBeats.map((b, i) => (
+            <div className="relative flex items-center justify-between flex-wrap gap-2"><Chip tone="coral"><Mic size={12} /> Spoken version · {Math.max(8, Math.round(beats.map((b) => b.t).join(' ').split(/\s+/).filter(Boolean).length / 2.3))} s</Chip><span className="text-xs text-cream/60">/ = pause · underline = stress</span></div>
+            <div className="relative mt-4 space-y-4">{beats.map((b, i) => (
               <motion.div key={b.k} initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.15 + i * 0.15 }}>
                 <div className="text-[11px] font-bold uppercase tracking-wider text-cream/50">{i + 1} · {b.k}</div>
                 <p className="text-lg leading-relaxed mt-1">{render(b.t)}</p></motion.div>))}</div>
-            <div className="relative mt-6 flex gap-3 flex-wrap"><Btn onClick={() => go('rehearsal', { scenario: 's1' })}>Rehearse it with Eleanor <ArrowRight size={16} /></Btn><Btn variant="soft" onClick={() => speak(spokenBeats.map((b) => b.t.replace(/\*\*|\//g, '')).join(' '))}><Volume2 size={16} /> Hear it</Btn></div>
+            <div className="relative mt-6 flex gap-3 flex-wrap"><Btn onClick={() => go('rehearsal', { scenario: 's1' })}>Practise saying it <ArrowRight size={16} /></Btn><Btn variant="soft" onClick={() => speak(beats.map((b) => b.t.replace(/\*\*|\//g, '')).join(' '))}><Volume2 size={16} /> Hear it</Btn></div>
           </motion.div>)}
       </AnimatePresence>
     </div>

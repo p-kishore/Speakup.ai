@@ -96,6 +96,60 @@ export function freshState(partial: Partial<AppState> & { profile: AppState['pro
   }
 }
 
+function num(value: unknown, fallback: number) {
+  return typeof value === 'number' && Number.isFinite(value) ? value : fallback
+}
+
+function isMeeting(value: unknown): value is Meeting {
+  if (!value || typeof value !== 'object') return false
+  const m = value as Meeting
+  return typeof m.id === 'string' && typeof m.name === 'string'
+}
+
+/** Repair a saved workspace so a partial or old blob cannot crash the app. */
+export function normalizeState(input: unknown): AppState {
+  const seed = seedState()
+  if (!input || typeof input !== 'object') return seed
+  const raw = input as Partial<AppState>
+  if (raw.version !== 1 || !raw.profile || typeof raw.profile !== 'object') return seed
+  const profile = {
+    ...seed.profile,
+    ...raw.profile,
+    name: typeof raw.profile.name === 'string' && raw.profile.name.trim() ? raw.profile.name : seed.profile.name,
+    goals: Array.isArray(raw.profile.goals) ? raw.profile.goals.filter((g): g is string => typeof g === 'string') : seed.profile.goals,
+    grammarEnabled: raw.profile.grammarEnabled !== false,
+  }
+  const meetings = Array.isArray(raw.meetings) ? raw.meetings.filter(isMeeting) : []
+  const series = raw.series && Array.isArray(raw.series.pace) && raw.series.pace.every((n) => typeof n === 'number' && Number.isFinite(n))
+    ? raw.series
+    : seed.series
+  const calendar = Array.isArray(raw.calendar) && raw.calendar.length === 35 && raw.calendar.every((n) => n === 0 || n === 1)
+    ? raw.calendar
+    : seed.calendar
+  return {
+    ...seed,
+    ...raw,
+    version: 1,
+    sample: raw.sample === true,
+    profile,
+    meetings: meetings.length ? meetings : seed.meetings,
+    streak: Math.max(0, Math.round(num(raw.streak, seed.streak))),
+    longest: Math.max(0, Math.round(num(raw.longest, seed.longest))),
+    lastCompleted: typeof raw.lastCompleted === 'string' || raw.lastCompleted === null ? raw.lastCompleted : seed.lastCompleted,
+    minutesTotal: num(raw.minutesTotal, seed.minutesTotal),
+    minutesWeek: num(raw.minutesWeek, seed.minutesWeek),
+    sessionsTotal: Math.max(0, Math.round(num(raw.sessionsTotal, seed.sessionsTotal))),
+    sessionsWeek: Math.max(0, Math.round(num(raw.sessionsWeek, seed.sessionsWeek))),
+    weekKey: typeof raw.weekKey === 'string' && raw.weekKey ? raw.weekKey : seed.weekKey,
+    calendar,
+    series,
+    listening: raw.listening && typeof raw.listening === 'object' ? raw.listening : seed.listening,
+    liveSessions: Array.isArray(raw.liveSessions) ? raw.liveSessions : [],
+    userFixes: Array.isArray(raw.userFixes) ? raw.userFixes : [],
+    frameworkMastery: raw.frameworkMastery && typeof raw.frameworkMastery === 'object' ? raw.frameworkMastery : seed.frameworkMastery,
+  }
+}
+
 export function loadState(): AppState {
   if (typeof window === 'undefined') return seedState()
   try {
@@ -105,11 +159,12 @@ export function loadState(): AppState {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(seed))
       return seed
     }
-    const parsed = JSON.parse(raw) as AppState
-    if (!parsed || parsed.version !== 1 || !parsed.profile) return seedState()
-    return parsed
+    const next = normalizeState(JSON.parse(raw))
+    return next
   } catch {
-    return seedState()
+    const seed = seedState()
+    try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify(seed)) } catch { /* storage full or blocked */ }
+    return seed
   }
 }
 

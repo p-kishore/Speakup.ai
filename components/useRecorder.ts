@@ -27,6 +27,7 @@ export function useRecorder() {
   const [live, setLive] = useState('')
   const [error, setError] = useState<string | null>(null)
   const elapsed = useRef(0)
+  const startedAt = useRef(0)
   const liveRef = useRef('')
   const chunks = useRef<Blob[]>([])
   const recRef = useRef<MediaRecorder | null>(null)
@@ -35,26 +36,37 @@ export function useRecorder() {
   const audioRef = useRef<AudioContext | null>(null)
   const raf = useRef(0)
   const timer = useRef<number | undefined>(undefined)
+  const alive = useRef(true)
+  const generation = useRef(0)
 
-  useEffect(() => () => { cleanup() }, [])
+  useEffect(() => () => { alive.current = false; cleanup() }, [])
 
   function cleanup() {
     cancelAnimationFrame(raf.current)
     if (timer.current) window.clearInterval(timer.current)
+    timer.current = undefined
     try { recogRef.current?.stop() } catch { /* noop */ }
+    recogRef.current = null
+    const rec = recRef.current
+    recRef.current = null
+    if (rec && rec.state !== 'inactive') {
+      try { rec.onstop = null; rec.stop() } catch { /* already stopped */ }
+    }
     streamRef.current?.getTracks().forEach((t) => t.stop())
     streamRef.current = null
-    void audioRef.current?.close().catch(() => {})
+    const ctx = audioRef.current
     audioRef.current = null
-    recRef.current = null
-    recogRef.current = null
+    void ctx?.close().catch(() => {})
   }
 
   async function start() {
+    const mine = ++generation.current
+    cleanup()
     setError(null)
     setLive('')
     liveRef.current = ''
     elapsed.current = 0
+    startedAt.current = performance.now()
     setSeconds(0)
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
       setPhase('unsupported')
@@ -63,6 +75,10 @@ export function useRecorder() {
     }
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } })
+      if (!alive.current || mine !== generation.current) {
+        stream.getTracks().forEach((t) => t.stop())
+        return false
+      }
       streamRef.current = stream
       const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
       if (Ctx) {
@@ -130,7 +146,7 @@ export function useRecorder() {
   }
 
   function stop(): Promise<RecorderStop> {
-    const duration = elapsed.current
+    const duration = startedAt.current ? Math.max(0, (performance.now() - startedAt.current) / 1000) : elapsed.current
     const transcript = liveRef.current
     return new Promise((resolve) => {
       const rec = recRef.current
@@ -138,7 +154,7 @@ export function useRecorder() {
         cleanup()
         setPhase('idle')
         setLevels([])
-        resolve({ blob, transcript, duration: Math.max(duration, 1) })
+        resolve({ blob, transcript, duration: Math.round(duration * 10) / 10 })
       }
       if (!rec || rec.state === 'inactive') {
         finish(null)
@@ -160,7 +176,11 @@ export async function transcribeTake(stop: RecorderStop) {
   if (stop.blob) form.append('audio', stop.blob, 'take.webm')
   form.append('transcript', stop.transcript)
   form.append('duration', String(stop.duration))
-  const res = await fetch('/api/transcribe', { method: 'POST', body: form })
-  if (!res.ok) return { text: stop.transcript, words: [], source: 'browser' as const, durationSec: stop.duration }
-  return res.json() as Promise<{ text: string; words: { word: string; start: number; end: number }[]; source: 'ai' | 'browser' | 'empty'; durationSec: number }>
+  try {
+    const res = await fetch('/api/transcribe', { method: 'POST', body: form })
+    if (!res.ok) return { text: stop.transcript, words: [], source: 'browser' as const, durationSec: stop.duration }
+    return await res.json() as { text: string; words: { word: string; start: number; end: number }[]; source: 'ai' | 'browser' | 'empty'; durationSec: number }
+  } catch {
+    return { text: stop.transcript, words: [], source: 'browser' as const, durationSec: stop.duration }
+  }
 }

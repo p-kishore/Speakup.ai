@@ -56,6 +56,7 @@ export default function Rehearsal() {
     const history = [...msgs, { who: 'user' as const, text: clean }]
     setMsgs(history)
     setStatus('thinking')
+    try {
     const res = await fetch('/api/rehearse', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -96,13 +97,21 @@ export default function Rehearsal() {
     setStatus('speaking')
     if (voice) await playVoice(reply.text, { lang: sc.country === 'US' ? 'en-US' : 'en-GB', accent: sc.country === 'US' ? 'us' : 'uk' })
     setStatus('await')
+    } catch {
+      setStatus('await')
+      rec.setError('The stakeholder could not reply. Your words are still here. Try that turn again.')
+    }
   }
 
   async function onMic() {
     if (status === 'recording') {
       const take = await rec.stop()
-      const tr = await transcribeTake(take)
-      await submit(tr.text || take.transcript)
+      let text = take.transcript
+      try {
+        const tr = await transcribeTake(take)
+        text = tr.text || take.transcript
+      } catch { /* keep the browser transcript */ }
+      await submit(text)
       return
     }
     setHint(null)

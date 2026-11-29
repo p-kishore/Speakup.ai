@@ -1,6 +1,7 @@
 'use client'
 
 import { motion } from 'framer-motion'
+import { useEffect, useState } from 'react'
 import { ArrowRight, AudioLines, CalendarClock, Check, Clock, Feather, Flame, Globe2, Headphones, Mic, Play, PlayCircle, Sparkles, Target, TrendingUp, Wand2, Zap } from 'lucide-react'
 import { useNav } from '@/components/nav'
 import { usePractice } from '@/components/practice'
@@ -22,15 +23,17 @@ export default function Home() {
   const { go, streak, doneToday } = useNav()
   const { state, ready } = usePractice()
   const user = state.profile
-  const week = weekdayNarrows()
+  const [clock, setClock] = useState<Date | null>(null)
+  useEffect(() => { setClock(new Date()) }, [])
+  const week = clock ? weekdayNarrows(clock) : ['M', 'T', 'W', 'T', 'F', 'S', 'S']
   const listening = accents.map((a) => ({ ...a, acc: state.listening[a.id]?.acc ?? (state.sample ? a.acc : 0) }))
   const weak = [...listening].sort((a, b) => a.acc - b.acc)[0] || accents[0]
   const mastery = (id: string, fallback: number) => state.frameworkMastery[id] ?? fallback
   return (
     <Stagger className="mx-auto max-w-6xl px-5 lg:px-10 pt-6 lg:pt-10">
       <Rise className="flex flex-wrap items-end justify-between gap-4">
-        <div><div className="text-sm font-semibold text-ink-mute">{formatLongDate()}</div>
-          <h1 className="display text-4xl sm:text-5xl font-semibold mt-1">{greeting()}, {user.name}.</h1></div>
+        <div><div className="text-sm font-semibold text-ink-mute">{clock ? formatLongDate(clock) : 'Today'}</div>
+          <h1 className="display text-4xl sm:text-5xl font-semibold mt-1">{clock ? greeting(clock) : 'Hello'}, {user.name}.</h1></div>
         <Btn variant="white" className="shrink-0" onClick={() => go('prep')}><CalendarClock size={17} /> <span className="sm:hidden">Thursday prep</span><span className="hidden sm:inline">Thursday prep ready</span></Btn>
       </Rise>
 
