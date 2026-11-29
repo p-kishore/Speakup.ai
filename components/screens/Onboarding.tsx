@@ -55,7 +55,7 @@ export default function Onboarding() {
     <div className="min-h-screen flex flex-col">
       <div className="mx-auto w-full max-w-3xl px-5 pt-6 flex items-center justify-between">
         <button onClick={() => go('landing')} aria-label="Speakup home"><Logo /></button>
-        <button onClick={() => go('home')} className="text-sm font-semibold text-ink-mute hover:text-ink">Skip for demo</button>
+        <button onClick={() => go('home')} className="shrink-0 whitespace-nowrap text-sm font-semibold text-ink-mute hover:text-ink min-h-11 px-2">Skip for demo</button>
       </div>
       <div className="mx-auto w-full max-w-3xl px-5 mt-6">
         <div className="flex gap-2">{steps.map((s, i) => <div key={s} className="flex-1"><div className="h-1.5 rounded-full bg-sand overflow-hidden"><motion.div className="h-full bg-coral rounded-full" animate={{ width: i <= step ? '100%' : '0%' }} transition={{ duration: 0.5 }} /></div>

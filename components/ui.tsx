@@ -19,7 +19,7 @@ export function Btn({ variant = 'primary', size = 'md', className, children, ...
   const s = { sm: 'h-9 px-4 text-sm', md: 'h-11 px-5 text-[15px]', lg: 'h-14 px-7 text-base' }[size]
   return (
     <motion.button type="button" whileHover={{ y: -1.5 }} whileTap={{ scale: 0.96 }} transition={{ type: 'spring', stiffness: 500, damping: 28 }}
-      className={cx('inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-colors select-none', v[variant], s, className)} {...rest}>
+      className={cx('inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full font-semibold transition-colors select-none', v[variant], s, className)} {...rest}>
       {children}
     </motion.button>
   )
@@ -179,7 +179,7 @@ export function Logo({ dark = false, size = 28 }: { dark?: boolean; size?: numbe
         <rect x="7" y="13" width="3.4" height="6" rx="1.7" fill="#fff" /><rect x="12.6" y="8" width="3.4" height="16" rx="1.7" fill="#fff" />
         <rect x="18.2" y="11" width="3.4" height="10" rx="1.7" fill="#fff" /><rect x="23.8" y="14.5" width="3.4" height="3" rx="1.5" fill="#FFE4DA" />
       </svg>
-      <span className={cx('display text-[22px] font-semibold', dark ? 'text-cream' : 'text-ink')}>Speakup</span>
+      <span className={cx('display whitespace-nowrap text-[20px] sm:text-[22px] font-semibold', dark ? 'text-cream' : 'text-ink')}>Speakup</span>
     </div>
   )
 }

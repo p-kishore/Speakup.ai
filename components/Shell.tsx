@@ -63,9 +63,9 @@ export default function Shell({ children, hideNav }: { children: ReactNode; hide
       )}
 
       {!hide && (
-        <header className="lg:hidden sticky top-0 z-30 flex items-center justify-between px-5 h-14 bg-cream/85 backdrop-blur border-b border-line">
-          <button onClick={() => go('landing')}><Logo size={24} /></button>
-          <div className="flex items-center gap-2">
+        <header className="lg:hidden sticky top-0 z-30 flex items-center justify-between gap-2 px-3.5 sm:px-5 h-14 bg-cream/85 backdrop-blur border-b border-line">
+          <button onClick={() => go('landing')} className="shrink min-w-0"><Logo size={22} /></button>
+          <div className="flex items-center gap-2 shrink-0">
             <button onClick={() => go('prep')} aria-label="Meeting prep" className="h-9 w-9 grid place-items-center rounded-full bg-white border border-line"><CalendarClock size={17} /></button>
             <div className="flex items-center gap-1.5 rounded-full bg-sun-soft px-3 h-9 text-sm font-bold text-[#9A6400]" aria-label={`${streak} day streak`}><Flame size={16} fill="#FFB938" className="text-sun" /> {ready ? streak : '–'}</div>
           </div>

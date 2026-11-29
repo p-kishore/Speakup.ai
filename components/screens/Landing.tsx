@@ -42,14 +42,15 @@ export default function Landing() {
   return (
     <div className="relative overflow-hidden">
       <header className="sticky top-0 z-40 bg-cream/80 backdrop-blur border-b border-line/60">
-        <div className="mx-auto max-w-6xl flex items-center justify-between px-5 h-16">
-          <Logo />
+        <div className="mx-auto max-w-6xl flex items-center justify-between gap-2 px-3.5 sm:px-5 h-16">
+          <Logo size={24} />
           <nav className="hidden md:flex items-center gap-8 text-sm font-semibold text-ink-soft">
             <a href="#loop" className="hover:text-ink">Daily loop</a><a href="#rehearse" className="hover:text-ink">Rehearse</a><a href="#accents" className="hover:text-ink">Accents</a><a href="#stance" className="hover:text-ink">Our stance</a>
           </nav>
-          <div className="flex items-center gap-2">
-            <Btn variant="ghost" size="sm" className="hidden sm:inline-flex" onClick={() => go('home')}>Open demo app</Btn>
-            <Btn size="sm" onClick={() => go('onboarding')}>Start free</Btn>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <Btn variant="ghost" size="sm" className="!h-11 !px-3 sm:!hidden" onClick={() => go('home')}>Demo</Btn>
+            <Btn variant="ghost" size="sm" className="!hidden sm:!inline-flex !h-11 !px-4" onClick={() => go('home')}>Open demo app</Btn>
+            <Btn size="sm" className="!h-11 !px-3.5 sm:!px-4" onClick={() => go('onboarding')}>Start free</Btn>
           </div>
         </div>
       </header>
@@ -68,9 +69,9 @@ export default function Landing() {
           <motion.p initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.8 }} className="mt-6 text-lg sm:text-xl text-ink-soft max-w-xl leading-relaxed">
             Speakup is a daily-practice coach for professionals who talk to senior stakeholders across countries. Sound clear and credible, and understand every accent on the call.
           </motion.p>
-          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.95 }} className="mt-9 flex flex-wrap gap-3">
-            <Btn size="lg" onClick={() => go('onboarding')}>Start your first 10 minutes <ArrowRight size={18} /></Btn>
-            <Btn size="lg" variant="white" onClick={() => go('session')}><Play size={16} fill="currentColor" /> Try a sample drill</Btn>
+          <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.95 }} className="mt-9 flex flex-col min-[420px]:flex-row flex-wrap gap-3">
+            <Btn size="lg" className="w-full min-[420px]:w-auto !px-5 sm:!px-7" onClick={() => go('onboarding')}>Start your first 10 minutes <ArrowRight size={18} /></Btn>
+            <Btn size="lg" variant="white" className="w-full min-[420px]:w-auto !px-5 sm:!px-7" onClick={() => go('session')}><Play size={16} fill="currentColor" /> Try a sample drill</Btn>
           </motion.div>
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.2 }} className="mt-8 flex items-center gap-4 text-sm text-ink-soft">
             <div className="flex -space-x-2">{['#F4623A', '#5B4BF0', '#1FA67A', '#FFB938'].map((c, i) => <span key={i} className="h-8 w-8 rounded-full border-2 border-cream" style={{ background: c }} />)}</div>

@@ -31,7 +31,7 @@ export default function Home() {
       <Rise className="flex flex-wrap items-end justify-between gap-4">
         <div><div className="text-sm font-semibold text-ink-mute">{formatLongDate()}</div>
           <h1 className="display text-4xl sm:text-5xl font-semibold mt-1">{greeting()}, {user.name}.</h1></div>
-        <Btn variant="white" onClick={() => go('prep')}><CalendarClock size={17} /> Thursday prep ready</Btn>
+        <Btn variant="white" className="shrink-0" onClick={() => go('prep')}><CalendarClock size={17} /> <span className="sm:hidden">Thursday prep</span><span className="hidden sm:inline">Thursday prep ready</span></Btn>
       </Rise>
 
       <div className="mt-8 grid grid-cols-1 lg:grid-cols-[1.6fr_1fr] gap-5">
