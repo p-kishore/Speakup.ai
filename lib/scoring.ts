@@ -79,12 +79,24 @@ export function classifyWords(words: WordStamp[]): { marked: MarkedWord[]; fille
   return { marked, fillerIdx: [...fillerIdx], hedgeIdx: [...hedgeIdx] }
 }
 
+/** Faster than this is a timestamp glitch, not speech. */
+export const MAX_WPM = 320
+
+export function cleanWords(words: WordStamp[] | undefined | null): WordStamp[] {
+  if (!Array.isArray(words)) return []
+  return words.filter((w) => w && typeof w.word === 'string' && Number.isFinite(w.start) && Number.isFinite(w.end) && w.end >= w.start)
+}
+
 export function paceWpm(words: WordStamp[], durationSec?: number): number {
-  if (words.length < 1) return 0
-  const span = words[words.length - 1].end - words[0].start
-  const dur = durationSec && durationSec > 0 ? durationSec : span
+  const usable = cleanWords(words)
+  if (usable.length < 1) return 0
+  const span = usable[usable.length - 1].end - usable[0].start
+  const requested = Number.isFinite(durationSec) && (durationSec as number) > 0 ? (durationSec as number) : span
+  const dur = Number.isFinite(requested) && requested > 0 ? requested : 0
   if (dur <= 0) return 0
-  return Math.round((words.length / dur) * 60)
+  const wpm = Math.round((usable.length / dur) * 60)
+  if (!Number.isFinite(wpm)) return 0
+  return Math.min(MAX_WPM, Math.max(0, wpm))
 }
 
 /** 0–100. More deliberate pauses help, up to a point. This is not an accent score. */
@@ -96,26 +108,29 @@ export function pauseQuality(pauseCount: number, wordCount: number): number {
 }
 
 export function scoreDelivery(words: WordStamp[], durationSec?: number): DeliveryStats {
-  const { marked, fillerIdx, hedgeIdx } = classifyWords(words)
-  const span = words.length ? Math.max(0, words[words.length - 1].end - words[0].start) : 0
-  const duration = durationSec && durationSec > 0 ? durationSec : span
+  const usable = cleanWords(words)
+  const { marked, fillerIdx, hedgeIdx } = classifyWords(usable)
+  const span = usable.length ? Math.max(0, usable[usable.length - 1].end - usable[0].start) : 0
+  const requested = Number.isFinite(durationSec) && (durationSec as number) > 0 ? (durationSec as number) : span
+  const duration = Number.isFinite(requested) && requested > 0 ? requested : 0
   let pauseCount = 0
-  for (let i = 1; i < words.length; i++) {
-    const gap = words[i].start - words[i - 1].end
-    if (gap >= 0.4) pauseCount += 1
+  for (let i = 1; i < usable.length; i++) {
+    const gap = usable[i].start - usable[i - 1].end
+    if (Number.isFinite(gap) && gap >= 0.4) pauseCount += 1
   }
   const minutes = duration > 0 ? duration / 60 : 0
   const fillersPerMin = minutes > 0 ? round1(fillerIdx.length / minutes) : 0
-  const pausesPer100 = words.length ? round1((pauseCount / words.length) * 100) : 0
+  if (!Number.isFinite(fillersPerMin)) return emptyDelivery()
+  const pausesPer100 = usable.length ? round1((pauseCount / usable.length) * 100) : 0
   return {
-    wordCount: words.length,
+    wordCount: usable.length,
     durationSec: round1(duration),
-    pace: paceWpm(words, duration),
+    pace: paceWpm(usable, duration),
     fillerCount: fillerIdx.length,
     fillersPerMin,
     pauseCount,
     pausesPer100,
-    pauses: pauseQuality(pauseCount, words.length),
+    pauses: pauseQuality(pauseCount, usable.length),
     hedgeCount: hedgeIdx.length,
     marked,
   }
@@ -197,7 +212,12 @@ const GRAMMAR: {
     tone: 'coral',
     re: /\b(have|has)\s+(completed|finished|done|called|sent|discussed)\b([^.?!]{0,48})\b(last week|yesterday|last month|this morning)\b/i,
     wrong: (m) => `${m[1]} ${m[2]}`,
-    instead: (said, m) => said.replace(m[0], `${m[2]} ${m[3] || ''} ${m[4]}`.replace(/\s+/g, ' ').trim()),
+    instead: (said, m) => {
+      const past: Record<string, string> = { completed: 'completed', finished: 'finished', done: 'did', called: 'called', sent: 'sent', discussed: 'discussed' }
+      const verb = past[(m[2] || '').toLowerCase()] || m[2]
+      const rest = `${m[3] || ''} ${m[4] || ''}`.replace(/\s+/g, ' ').trim()
+      return said.replace(m[0], `${verb} ${rest}`.replace(/\s+/g, ' ').trim())
+    },
     right: 'simple past',
     why: 'A finished time like “last week” or “yesterday” takes the simple past. Save “have” for no time, or “so far”.',
   },
@@ -289,10 +309,16 @@ export function scoreQualitative(text: string, delivery: DeliveryStats, framewor
   return { structure, conciseness, clarity, takeaway, askAtSec, askLate }
 }
 
+function emptyDelivery(): DeliveryStats {
+  return { wordCount: 0, durationSec: 0, pace: 0, fillerCount: 0, fillersPerMin: 0, pauseCount: 0, pausesPer100: 0, pauses: 0, hedgeCount: 0, marked: [] }
+}
+
 export function scoreAll(input: { text: string; words?: WordStamp[]; durationSec?: number; framework?: string }): ScoreResult {
   const text = (input.text || '').trim()
-  const words = input.words && input.words.length ? input.words : synthesizeTimestamps(text, input.durationSec)
-  const delivery = scoreDelivery(words, input.durationSec)
+  const duration = Number.isFinite(input.durationSec) ? input.durationSec : undefined
+  const provided = cleanWords(input.words)
+  const words = provided.length ? provided : synthesizeTimestamps(text, duration)
+  const delivery = scoreDelivery(words, duration)
   const qual = scoreQualitative(text, delivery, input.framework)
   return {
     ...delivery,

@@ -131,17 +131,20 @@ export function LineChart({ data, labels, color = '#F4623A', unit = '', decimals
   { data: number[]; labels: string[]; color?: string; unit?: string; decimals?: number; height?: number; id?: string }) {
   const W = 800, H = 280, pad = { l: 8, r: 8, t: 28, b: 28 }
   const [hover, setHover] = useState<number | null>(null)
-  const min = Math.min(...data), max = Math.max(...data)
+  const finite = (data.length ? data : [0]).map((n) => (Number.isFinite(n) ? n : 0))
+  const series = finite.length >= 2 ? finite : [finite[0] ?? 0, finite[0] ?? 0]
+  const axis = labels.length >= series.length ? labels.slice(0, series.length) : [...labels, ...Array(series.length - labels.length).fill('')]
+  const min = Math.min(...series), max = Math.max(...series)
   const span = max - min || 1
   const lo = min - span * 0.25, hi = max + span * 0.25
-  const pts = data.map((d, i) => [pad.l + (i / (data.length - 1)) * (W - pad.l - pad.r), pad.t + (1 - (d - lo) / (hi - lo)) * (H - pad.t - pad.b)] as const)
+  const pts = series.map((d, i) => [pad.l + (i / (series.length - 1)) * (W - pad.l - pad.r), pad.t + (1 - (d - lo) / (hi - lo)) * (H - pad.t - pad.b)] as const)
   const path = pts.reduce((acc, p, i, a) => {
     if (i === 0) return `M${p[0]},${p[1]}`
     const p0 = a[i - 1], cx1 = p0[0] + (p[0] - p0[0]) / 2
     return `${acc} C${cx1},${p0[1]} ${cx1},${p[1]} ${p[0]},${p[1]}`
   }, '')
   const area = `${path} L${pts[pts.length - 1][0]},${H - pad.b} L${pts[0][0]},${H - pad.b} Z`
-  const key = `${id}-${data.join(',')}`
+  const key = `${id}-${series.join(',')}`
   return (
     <div className="relative w-full" data-h={height}>
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto overflow-visible" onMouseLeave={() => setHover(null)}>
@@ -154,7 +157,7 @@ export function LineChart({ data, labels, color = '#F4623A', unit = '', decimals
         {pts.map((p, i) => (
           <g key={key + i}>
             <motion.circle cx={p[0]} cy={p[1]} r={hover === i ? 8 : 5} fill="#fff" stroke={color} strokeWidth={3} initial={{ scale: 0, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.5 + i * 0.1, type: 'spring' }} style={{ transformOrigin: `${p[0]}px ${p[1]}px` }} />
-            <text x={p[0]} y={H - 6} textAnchor="middle" fontSize="12" fill="#9A9186" fontWeight="600">{labels[i]}</text>
+            <text x={p[0]} y={H - 6} textAnchor="middle" fontSize="12" fill="#9A9186" fontWeight="600">{axis[i]}</text>
             <rect x={p[0] - 36} y={0} width={72} height={H} fill="transparent" onMouseEnter={() => setHover(i)} onClick={() => setHover(i)} onTouchStart={() => setHover(i)} />
           </g>
         ))}
@@ -162,7 +165,7 @@ export function LineChart({ data, labels, color = '#F4623A', unit = '', decimals
           <g pointerEvents="none">
             <line x1={pts[hover][0]} x2={pts[hover][0]} y1={pad.t - 6} y2={H - pad.b} stroke={color} strokeOpacity=".35" strokeDasharray="4 4" />
             <rect x={Math.min(Math.max(pts[hover][0] - 46, 0), W - 92)} y={Math.max(pts[hover][1] - 44, 0)} width="92" height="30" rx="12" fill="#1E1A16" />
-            <text x={Math.min(Math.max(pts[hover][0], 46), W - 46)} y={Math.max(pts[hover][1] - 24, 20)} textAnchor="middle" fontSize="14" fontWeight="700" fill="#FBF6EE">{data[hover].toFixed(decimals)} {unit}</text>
+            <text x={Math.min(Math.max(pts[hover][0], 46), W - 46)} y={Math.max(pts[hover][1] - 24, 20)} textAnchor="middle" fontSize="14" fontWeight="700" fill="#FBF6EE">{series[hover].toFixed(decimals)} {unit}</text>
           </g>
         )}
       </svg>

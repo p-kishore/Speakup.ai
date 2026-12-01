@@ -1,7 +1,7 @@
 import { createOpenAI } from '@ai-sdk/openai'
 import { generateText, Output } from 'ai'
 import { z } from 'zod'
-import { demoDebrief, demoPrep, demoRewrite, demoStakeholderReply, type RehearseTurn } from './demo-ai'
+import { beatsForEmail, demoDebrief, demoPrep, demoRewrite, demoStakeholderReply, type RehearseTurn } from './demo-ai'
 import { scoreAll } from './scoring'
 import type { ScoreResult, WordStamp } from './types'
 
@@ -173,8 +173,9 @@ Text:
 """
 ${text.slice(0, 4000)}
 """`)
-  if (!ai) return { ...fallback, beats: undefined as { k: string; t: string }[] | undefined }
-  return ai
+  const beats = mode === 'email' ? beatsForEmail(text) : undefined
+  if (!ai) return { ...fallback, beats }
+  return { ...ai, beats: mode === 'email' ? (ai.beats?.length ? ai.beats : beats) : ai.beats }
 }
 
 export async function prepWithModel(input: { day: string; kind: string; who: string; topic: string; agenda?: string }) {

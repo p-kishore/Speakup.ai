@@ -85,7 +85,7 @@ export function VideoDetail() {
       <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="mt-4">
         <div className="relative aspect-video w-full overflow-hidden rounded-[28px] bg-ink shadow-pop">
           {playing ? (
-            <iframe className="absolute inset-0 h-full w-full" src={`https://www.youtube-nocookie.com/embed/${v.yt}?autoplay=1&rel=0&modestbranding=1`} title={v.title}
+            <iframe className="absolute inset-0 h-full w-full" src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(v.yt)}?autoplay=1&rel=0&modestbranding=1`} title={v.title}
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen />
           ) : (
             <button onClick={() => setPlaying(true)} className="group absolute inset-0 w-full" aria-label={`Play ${v.title}`}><Thumb v={v} big /></button>

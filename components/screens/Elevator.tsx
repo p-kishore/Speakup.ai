@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowRight, Check, Mic, RotateCcw, Shuffle, Square, Timer, Zap } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNav } from '@/components/nav'
 import { usePractice } from '@/components/practice'
 import { transcribeTake, useRecorder } from '@/components/useRecorder'
@@ -23,29 +23,38 @@ export default function Elevator() {
   const [phase, setPhase] = useState<'ready' | 'rec' | 'done'>('ready')
   const [left, setLeft] = useState(30)
   const [score, setScore] = useState<ScoreResult | null>(null)
+  const lock = useRef(false)
   useEffect(() => {
     if (phase !== 'rec') return
     setLeft(30)
     const t = setInterval(() => setLeft((x) => { if (x <= 1) { clearInterval(t); void finish(); return 0 } return x - 1 }), 1000)
     return () => clearInterval(t)
-    // The interval should stop this attempt with the recorder that is open now.
+    // finish reads the recorder through refs and a lock, so the interval can close over it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase])
   async function begin() {
     setScore(null)
+    lock.current = false
+    const ok = await rec.start()
+    if (!ok) return
     setPhase('rec')
-    await rec.start()
   }
   async function finish() {
-    if (phase === 'done') return
-    const take = rec.phase === 'recording' ? await rec.stop() : null
-    const text = take ? ((await transcribeTake(take)).text || take.transcript || '').trim() : ''
-    if (text) {
-      const next = await requestScore({ text, durationSec: Math.max(8, 30 - left), framework: 'bluf' })
-      setScore(next)
-      completeSession({ kind: 'elevator', minutes: 1, transcript: text, framework: 'bluf', score: next, prompt: p.ask })
-    } else setScore(null)
-    setPhase('done')
+    if (lock.current) return
+    lock.current = true
+    try {
+      const take = rec.phase === 'recording' ? await rec.stop() : null
+      const text = take ? ((await transcribeTake(take)).text || take.transcript || '').trim() : ''
+      if (text) {
+        const next = await requestScore({ text, durationSec: Math.max(8, 30 - left), framework: 'bluf' })
+        setScore(next)
+        completeSession({ kind: 'elevator', minutes: 1, transcript: text, framework: 'bluf', score: next, prompt: p.ask })
+      } else setScore(null)
+    } catch {
+      setScore(null)
+    } finally {
+      setPhase('done')
+    }
   }
   const elapsed = 30 - left
   const lines = (rec.live ? rec.live.split(/(?<=\.)\s+/) : LIVE).slice(0, Math.min(4, Math.floor(elapsed / 2) + 1))

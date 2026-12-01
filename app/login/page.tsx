@@ -77,7 +77,7 @@ export default function LoginPage() {
             <input type="checkbox" checked={state.profile.grammarEnabled} onChange={(e) => setGrammarEnabled(e.target.checked)} />
           </label>
           <p className="text-sm text-ink-soft">{state.sample ? 'You are in the sample workspace, with Asha’s eight weeks, so the product has a story on day one.' : 'This workspace is yours. Charts only use sessions you have actually done.'}</p>
-          <Btn variant="white" onClick={resetSample}>Restore the sample workspace</Btn>
+          <Btn variant="white" onClick={() => { if (state.sample || window.confirm('Replace this workspace with the sample one? Practice saved on this device will be cleared.')) resetSample() }}>Restore the sample workspace</Btn>
         </div>
         <Link href="/today" className="inline-block mt-6 text-sm font-bold text-coral-dark">Back to today</Link>
       </div>

@@ -56,8 +56,22 @@ export default function Progress() {
           <span className="mb-2 text-sm text-ink-soft">Target: <b className="text-ink">{m.target}</b> · {m.note}</span>
         </div>
         <div className="mt-4">{emptyLive ? <div className="rounded-3xl border border-dashed border-line p-8 text-center"><p className="font-semibold">Complete two sessions to see a trend.</p><p className="text-sm text-ink-soft mt-1">Pace, fillers and pauses will plot here from your own recordings.</p><Btn className="mt-4" onClick={() => go('session')}>Start a session</Btn></div> : <LineChart id={mid} data={data.length ? data : [0]} labels={labels.length ? labels : ['Now']} color={m.tone} unit={m.unit} decimals={dec} />}</div>
-        <div className="mt-3 flex items-start gap-2 text-xs text-ink-mute"><Info size={14} className="shrink-0 mt-0.5" />{state.sample && !liveChart ? 'Sample trajectory, so you can see the shape of eight weeks. Your own sessions are scored for real and listed below. ' : ''}{['structure', 'concise', 'clarity'].includes(m.id) ? 'Medium reliability. Rubric-based. Clarity measures how easily you are understood, never an accent score.' : 'High reliability. Measured from transcript timing and silence detection.'}</div>
+        <div className="mt-3 flex items-start gap-2 text-xs text-ink-mute"><Info size={14} className="shrink-0 mt-0.5" />{state.sample && !liveChart ? 'Sample trajectory, so you can see the shape of eight weeks. ' : ''}{state.liveSessions.length ? 'Sessions you record are listed under the chart. ' : ''}{['structure', 'concise', 'clarity'].includes(m.id) ? 'Medium reliability. Rubric-based. Clarity measures how easily you are understood, never an accent score.' : 'High reliability. Measured from transcript timing and silence detection.'}</div>
       </Card></Rise>
+
+      {state.liveSessions.length > 0 && (
+        <Rise className="mt-5"><Card className="p-5 sm:p-6">
+          <h3 className="font-bold text-lg">Your latest sessions</h3>
+          <ul className="mt-3 divide-y divide-line">
+            {state.liveSessions.slice(0, 5).map((s) => (
+              <li key={s.id} className="py-3 flex items-center justify-between gap-3">
+                <div className="min-w-0"><div className="font-semibold capitalize">{s.kind}</div><div className="text-sm text-ink-soft truncate">{s.prompt || s.score?.takeaway || 'Practice'}</div></div>
+                <div className="text-sm font-bold tabular-nums shrink-0">{s.score ? `${s.score.pace} wpm` : `${s.minutes} min`}</div>
+              </li>
+            ))}
+          </ul>
+        </Card></Rise>
+      )}
 
       <div className="mt-5 grid grid-cols-1 lg:grid-cols-2 gap-5">
         <Rise><Card className="p-5 sm:p-6 h-full">

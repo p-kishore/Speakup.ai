@@ -182,16 +182,26 @@ function Drill({ director, onScored }: { director: string; onScored: (s: ScoreRe
   async function stopLive() {
     setMode('analyze')
     const take = await rec.stop()
-    const tr = await transcribeTake(take)
-    const text = (tr.text || take.transcript || '').trim()
+    let text = (take.transcript || '').trim()
+    let words = undefined as { word: string; start: number; end: number }[] | undefined
+    let heard = take.duration
+    try {
+      const tr = await transcribeTake(take)
+      text = (tr.text || take.transcript || '').trim()
+      words = tr.words
+      heard = take.duration || tr.durationSec
+    } catch { /* score whatever the browser already heard */ }
     if (!text) {
       setMode('ready')
-      rec.setError('We didn’t catch any words. Move closer and try again, or play the sample take.')
+      const noSpeech = typeof window !== 'undefined' && !('SpeechRecognition' in window) && !('webkitSpeechRecognition' in window)
+      rec.setError(noSpeech
+        ? 'This browser has no speech recognition, and there is no transcription key. Play the sample take, or try Chrome.'
+        : 'We didn’t catch any words. Move closer and try again, or play the sample take.')
       return
     }
-    const score = await requestScore({ text, words: tr.words, durationSec: take.duration || tr.durationSec, framework: 'ppf' })
+    const score = await requestScore({ text, words, durationSec: heard, framework: 'ppf' })
     const id = `daily-${Date.now()}`
-    if (take.blob) void uploadRecording(take.blob, id, text, tr.words, take.duration)
+    if (take.blob) void uploadRecording(take.blob, id, text, words || [], take.duration)
     onScored(score, text)
   }
 
