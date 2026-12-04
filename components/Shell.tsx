@@ -11,9 +11,9 @@ import { Btn, Logo, cx } from './ui'
 
 const items: { label: string; icon: typeof Home; screens: Screen[]; to: Screen }[] = [
   { label: 'Today', icon: Home, screens: ['home'], to: 'home' },
-  { label: 'Practice', icon: Mic2, screens: ['scenarios', 'rehearsal', 'culture', 'elevator'], to: 'scenarios' },
+  { label: 'Practice', icon: Mic2, screens: ['scenarios', 'rehearsal', 'culture', 'elevator', 'audiences'], to: 'scenarios' },
   { label: 'Listen', icon: Headphones, screens: ['accent'], to: 'accent' },
-  { label: 'Learn', icon: BookOpen, screens: ['frameworks', 'framework', 'videos', 'video', 'grammar', 'senior'], to: 'frameworks' },
+  { label: 'Learn', icon: BookOpen, screens: ['frameworks', 'framework', 'videos', 'video', 'grammar', 'senior', 'plain', 'stakeholders'], to: 'frameworks' },
   { label: 'Progress', icon: TrendingUp, screens: ['progress', 'weekly', 'compare'], to: 'progress' },
 ]
 
@@ -67,7 +67,7 @@ export default function Shell({ children, hideNav }: { children: ReactNode; hide
           <button onClick={() => go('landing')} className="shrink min-w-0"><Logo size={22} /></button>
           <div className="flex items-center gap-2 shrink-0">
             <button onClick={() => go('prep')} aria-label="Meeting prep" className="h-9 w-9 grid place-items-center rounded-full bg-white border border-line"><CalendarClock size={17} /></button>
-            <div className="flex items-center gap-1.5 rounded-full bg-sun-soft px-3 h-9 text-sm font-bold text-[#9A6400]" aria-label={`${streak} day streak`}><Flame size={16} fill="#FFB938" className="text-sun" /> {ready ? streak : '–'}</div>
+            <div className="flex items-center gap-1.5 rounded-full bg-sun-soft px-3 h-9 text-sm font-bold text-[#7A4E00]" aria-label={`${streak} day streak`}><Flame size={16} fill="#FFB938" className="text-sun" /> {ready ? streak : '–'}</div>
           </div>
         </header>
       )}
