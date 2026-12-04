@@ -10,6 +10,7 @@ import { Avatar, Btn, Card, Chip, CodePill, CountUp, Waveform, cx } from '@/comp
 import { Dots } from '@/components/screens/Scenarios'
 import { frameworks, scenarios } from '@/data/data'
 import { requestScore } from '@/lib/client-score'
+import { RECOVERY_PHRASES, scoreRecovery, type RecoveryScore } from '@/lib/recovery'
 import { personalizeScenario } from '@/lib/personalize'
 import { playVoice, stopPlayback } from '@/lib/speech'
 import type { ScoreResult } from '@/lib/types'
@@ -25,8 +26,11 @@ export default function Rehearsal() {
   const sc = useMemo(() => personalizeScenario(base, state.meetings, !state.sample), [base, state.meetings, state.sample])
   const fw = frameworks.find((f) => f.id === sc.framework)!
   const scriptedUser = [sc.script.user0, sc.script.user1, sc.script.user2]
-  const [msgs, setMsgs] = useState<Msg[]>([{ who: 'ai', text: sc.script.ai0 }])
-  const [status, setStatus] = useState<'await' | 'recording' | 'thinking' | 'speaking' | 'done'>('await')
+  const [msgs, setMsgs] = useState<Msg[]>([{ who: 'ai', text: params.opener || sc.script.ai0 }])
+  const [recovery, setRecovery] = useState<RecoveryScore | null>(null)
+  const [draft, setDraft] = useState('')
+  const interruptAt = useRef<number | null>(null)
+  const [status, setStatus] = useState<'await' | 'recording' | 'thinking' | 'speaking' | 'done' | 'repair'>('await')
   const [voice, setVoice] = useState(false)
   const [dials, setDials] = useState({ Accent: 2, Pace: 2, Interruptions: sc.level, Hostility: sc.stakes === 'High' ? 2 : 1 })
   const [hint, setHint] = useState<string | null>(null)
@@ -53,6 +57,11 @@ export default function Rehearsal() {
       setStatus('await')
       return
     }
+    const prev = msgs[msgs.length - 1]
+    if (prev?.who === 'ai' && prev.int) {
+      const elapsed = interruptAt.current ? (performance.now() - interruptAt.current) / 1000 : undefined
+      setRecovery(scoreRecovery({ interruption: prev.text, reply: clean, elapsedSec: elapsed }))
+    }
     const history = [...msgs, { who: 'user' as const, text: clean }]
     setMsgs(history)
     setStatus('thinking')
@@ -76,6 +85,7 @@ export default function Rehearsal() {
     const data = await res.json()
     setHint(data.hint || sc.script.hint)
     const reply: Msg = { who: 'ai', text: data.text || sc.script.ai2, int: Boolean(data.interruption) }
+    if (reply.int) interruptAt.current = performance.now()
     const next = [...history, reply]
     setMsgs(next)
     if (data.done || next.filter((m) => m.who === 'user').length >= 3) {
@@ -126,6 +136,9 @@ export default function Rehearsal() {
     setHint(null)
     setDebrief(null)
     setScore(null)
+    setRecovery(null)
+    setDraft('')
+    interruptAt.current = null
   }
 
   return (
@@ -154,6 +167,10 @@ export default function Rehearsal() {
                 <div className="rounded-2xl bg-cream p-3"><div className="text-[11px] font-bold text-ink-mute uppercase">Stakes</div><div className="font-semibold mt-0.5">{sc.stakes}</div></div>
               </div>
             </Card>
+            <Card className="p-5">
+              <div className="text-xs font-bold text-ink-mute uppercase tracking-wider mb-2">If they cut in</div>
+              <ul className="space-y-2">{RECOVERY_PHRASES.map((p) => <li key={p.when} className="text-sm"><b>{p.when}.</b> {p.line}</li>)}</ul>
+            </Card>
             <Card className="p-5 hidden sm:block">
               <div className="text-xs font-bold text-ink-mute uppercase tracking-wider mb-3">Difficulty dials</div>
               <div className="space-y-3">{(Object.keys(dials) as (keyof typeof dials)[]).map((k) => (
@@ -178,7 +195,13 @@ export default function Rehearsal() {
               <AnimatePresence>{hint && status !== 'done' && (
                 <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="rounded-2xl border-2 border-dashed border-sun bg-sun-soft p-3.5 flex gap-2.5 text-sm"><Lightbulb size={17} className="text-sun shrink-0 mt-0.5" /><div><b>Coach hint:</b> {hint}</div></motion.div>
               )}</AnimatePresence>
-              {rec.error && <div role="alert" className="rounded-2xl bg-coral-soft text-coral-dark px-4 py-3 text-sm font-semibold">{rec.error}</div>}
+              {recovery && (
+                <div className="rounded-2xl border border-line bg-white p-4" role="status">
+                  <div className="font-bold">Hold the floor</div>
+                  <ul className="mt-2 space-y-1 text-sm">{recovery.signals.map((s) => <li key={s.id}><span className={s.ok ? 'text-mint font-bold' : 'text-coral-dark font-bold'}>{s.ok ? 'Yes' : 'Not yet'}</span> · {s.label}. {s.note}</li>)}</ul>
+                </div>
+              )}
+              {rec.error && <div role="alert" className="rounded-2xl bg-coral-soft text-coral-dark px-4 py-3 text-sm font-semibold">{rec.error} Type the turn below. Speech recognition may send audio to a server.</div>}
             </div>
             <div className="border-t border-line p-4 bg-white">
               {(status === 'await' || status === 'recording') && (
@@ -189,9 +212,19 @@ export default function Rehearsal() {
                     <>
                       <button type="button" onClick={() => void onMic()} className="relative h-[72px] w-[72px] rounded-full bg-coral text-white grid place-items-center shadow-coral" aria-label="Record your answer"><span className="absolute inset-0 rounded-full bg-coral animate-ping2" /><Mic size={30} className="relative" /></button>
                       <div className="text-sm font-semibold text-ink-soft">Your turn. Tap to answer.</div>
-                      {scriptedUser[userTurns] && <button type="button" className="text-xs font-semibold text-ink-mute underline" onClick={() => void submit(scriptedUser[userTurns])}>Use a sample answer</button>}
+                      <div className="flex flex-wrap justify-center gap-x-4"><button type="button" className="text-xs font-semibold text-ink-mute underline min-h-11" onClick={() => setStatus('repair')}>Type this turn</button>{scriptedUser[userTurns] && <button type="button" className="text-xs font-semibold text-ink-mute underline min-h-11" onClick={() => void submit(scriptedUser[userTurns])}>Use a sample answer</button>}</div>
                     </>
                   )}
+                </div>
+              )}
+              {status === 'repair' && (
+                <div className="space-y-2">
+                  <label className="sr-only" htmlFor="type-turn">Type this turn</label>
+                  <textarea id="type-turn" value={draft} onChange={(e) => setDraft(e.target.value)} rows={3} className="w-full rounded-2xl border-2 border-line p-3 outline-none focus:border-coral" placeholder="Type what you meant" />
+                  <div className="flex flex-wrap gap-2">
+                    <Btn onClick={() => void submit(draft)}>Send what I typed</Btn>
+                    <Btn variant="white" onClick={() => setStatus('await')}>Back to the mic</Btn>
+                  </div>
                 </div>
               )}
               {status === 'speaking' && <div className="flex items-center gap-4"><div className="h-12 w-12 rounded-full bg-iris-soft text-iris grid place-items-center"><Volume2 size={20} /></div><div className="flex-1"><Waveform active bars={40} height={44} color="#5B4BF0" /></div><span className="text-sm font-bold text-iris">{sc.who.split(' ')[0]} speaking</span></div>}

@@ -27,7 +27,7 @@ export default function Weekly() {
         <ul className="mt-4 space-y-4">
           {[[Check, 'mint', 'Pauses before numbers', 'You paused before “28th” and “Thursday” in 5 of 6 drills.'], [Check, 'mint', 'Fewer “um” openers', 'Your first sentence started with a filler in 2 of 8 takes, down from 7 of 8.'], [Minus, 'sun', 'Structure is flat at 58', 'Your ask is landing after 40 seconds on average. That is the lever.']].map(([Ic, t, h, d], i) => {
             const I = Ic as typeof Check
-            return <motion.li key={i} initial={{ opacity: 0, x: -16 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.12 }} className="flex gap-4"><div className={`h-9 w-9 shrink-0 rounded-xl grid place-items-center ${t === 'mint' ? 'bg-mint-soft text-mint' : 'bg-sun-soft text-[#9A6400]'}`}><I size={18} strokeWidth={3} /></div><div><div className="font-bold">{h as string}</div><div className="text-ink-soft">{d as string}</div></div></motion.li>
+            return <motion.li key={i} initial={{ opacity: 0, x: -16 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.12 }} className="flex gap-4"><div className={`h-9 w-9 shrink-0 rounded-xl grid place-items-center ${t === 'mint' ? 'bg-mint-soft text-mint' : 'bg-sun-soft text-[#7A4E00]'}`}><I size={18} strokeWidth={3} /></div><div><div className="font-bold">{h as string}</div><div className="text-ink-soft">{d as string}</div></div></motion.li>
           })}
         </ul>
       </Card></Reveal>

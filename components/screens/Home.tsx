@@ -14,7 +14,7 @@ const newTiles: { t: string; d: string; cta: string; to: Screen; p?: Params; i: 
   { t: 'Today’s grammar fix', d: '“Discuss about” → “discuss”. Taken from Saturday’s drill.', cta: 'Open grammar coach', to: 'grammar', i: Feather, c: 'bg-mint-soft text-mint' },
   { t: 'Video techniques', d: 'Julian Treasure on the vocal toolbox, plus a drill to try it.', cta: 'Watch and practise', to: 'videos', i: PlayCircle, c: 'bg-coral-soft text-coral-dark' },
   { t: 'Say it senior', d: 'Turn a hedged sentence or an email into a crisp spoken line.', cta: 'Rewrite a sentence', to: 'senior', i: Wand2, c: 'bg-iris-soft text-iris' },
-  { t: 'Culture drills', d: 'Push back the way London, Chicago, Berlin or Tokyo will hear it.', cta: 'Start with the UK', to: 'culture', i: Globe2, c: 'bg-sun-soft text-[#9A6400]' },
+  { t: 'Culture drills', d: 'Push back the way London, Chicago, Berlin or Tokyo will hear it.', cta: 'Start with the UK', to: 'culture', i: Globe2, c: 'bg-sun-soft text-[#7A4E00]' },
   { t: '30-second explain', d: 'Headline, why, ask. Beat the clock for a new CFO.', cta: 'Start the clock', to: 'elevator', i: Zap, c: 'bg-coral-soft text-coral-dark' },
   { t: 'Before vs after', d: 'Week 1 vs week 8: fillers from 9.2 to 1.1 per minute.', cta: 'Hear the difference', to: 'compare', i: AudioLines, c: 'bg-mint-soft text-mint' },
 ]
@@ -35,6 +35,20 @@ export default function Home() {
         <div><div className="text-sm font-semibold text-ink-mute">{clock ? formatLongDate(clock) : 'Today'}</div>
           <h1 className="display text-4xl sm:text-5xl font-semibold mt-1">{clock ? greeting(clock) : 'Hello'}, {user.name}.</h1></div>
         <Btn variant="white" className="shrink-0" onClick={() => go('prep')}><CalendarClock size={17} /> <span className="sm:hidden">Thursday prep</span><span className="hidden sm:inline">Thursday prep ready</span></Btn>
+      </Rise>
+      <Rise className="mt-6">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          {([
+            ['Read it back', 'Confirm the number, the date, and the owner after you listen.', 'accent'],
+            ['Shape it for the room', 'One update, retold for the listener in front of you.', 'audiences'],
+            ['Questions they will ask', 'Find the soft claim, then rehearse the pushback.', 'prep'],
+          ] as const).map(([t, d, to]) => (
+            <button key={t} type="button" onClick={() => go(to)} className="text-left rounded-3xl bg-white border border-line p-4 min-h-11 hover:bg-sand">
+              <div className="font-bold">{t}</div>
+              <p className="text-sm text-ink-soft mt-1">{d}</p>
+            </button>
+          ))}
+        </div>
       </Rise>
 
       <div className="mt-8 grid grid-cols-1 lg:grid-cols-[1.6fr_1fr] gap-5">

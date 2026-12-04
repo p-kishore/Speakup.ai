@@ -108,7 +108,7 @@ export default function Landing() {
       <section id="loop" className="mx-auto max-w-6xl px-5 py-24">
         <Reveal><div className="text-xs font-bold tracking-[0.14em] uppercase text-coral">The daily loop</div><h2 className="display text-4xl sm:text-5xl mt-3 max-w-2xl font-semibold">Ten minutes. Three parts. One specific takeaway.</h2></Reveal>
         <div className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-5">
-          {[{ t: 'Warm-up', m: '2 min', d: 'A pace, breath or one-sentence clarity drill to get your voice moving.', icon: Sparkles, c: 'bg-sun-soft text-[#9A6400]' },
+          {[{ t: 'Warm-up', m: '2 min', d: 'A pace, breath or one-sentence clarity drill to get your voice moving.', icon: Sparkles, c: 'bg-sun-soft text-[#7A4E00]' },
             { t: 'Core drill', m: '5 min', d: 'One scenario or technique. Recorded and scored on pace, fillers, pauses and structure.', icon: Target, c: 'bg-coral-soft text-coral-dark' },
             { t: 'Listen', m: '3 min', d: 'An accent comprehension clip with real-meeting questions: numbers, actions, key points.', icon: Headphones, c: 'bg-iris-soft text-iris' }].map((s, i) => (
             <Reveal key={s.t} delay={i * 0.1}>

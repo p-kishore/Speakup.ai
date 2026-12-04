@@ -177,7 +177,7 @@ function Plan({ role, goals: g, onDone }: { role: string; goals: string[]; onDon
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="mt-8 mx-auto max-w-md rounded-[28px] bg-ink text-cream p-6 text-left shadow-pop">
           <Chip tone="coral">Week 1 focus</Chip>
           <p className="display text-2xl mt-3 font-semibold">Answer first, then silence over fillers.</p>
-          <p className="text-cream/70 text-sm mt-2">For a {role.toLowerCase()} with {g.length || 'a few'} goals. First session: ten minutes, built around your rooms.</p>
+          <p className="text-cream/80 text-sm mt-2">For a {role.toLowerCase()} with {g.length || 'a few'} goals. Ten minutes: listen and read a fact back, shape one update for the room, and walk into Thursday with the question they will ask.</p>
           <Btn className="w-full mt-5" size="lg" onClick={onDone}>Go to my dashboard <ArrowRight size={18} /></Btn>
         </motion.div>
       )}
