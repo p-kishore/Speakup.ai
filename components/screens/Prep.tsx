@@ -34,7 +34,7 @@ export default function Prep() {
   useEffect(() => { if (phase === 'build' && n >= lines.length) { const t = setTimeout(() => setPhase('plan'), 500); return () => clearTimeout(t) } }, [n, phase, lines.length])
 
   const plan = [
-    { m: 2, t: 'Warm-up', d: 'Pace at the beat, slowing down on “28th” and “Thursday”', i: Sparkles, c: 'bg-sun-soft text-[#9A6400]' },
+    { m: 2, t: 'Warm-up', d: 'Pace at the beat, slowing down on “28th” and “Thursday”', i: Sparkles, c: 'bg-sun-soft text-[#7A4E00]' },
     { m: 4, t: 'Answer-first opener', d: 'Write and say your first 10 seconds until the ask lands early', i: Target, c: 'bg-coral-soft text-coral-dark' },
     { m: 5, t: 'Rehearse with Eleanor', d: 'Direct, time-poor UK Programme Director. Interrupts twice.', i: Mic, c: 'bg-coral text-white' },
     { m: 2, t: 'Listen: British accents', d: 'RP, Northern and a Scottish number clip', i: Headphones, c: 'bg-iris-soft text-iris' },

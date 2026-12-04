@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
+import { prefersOnDeviceRecognition } from '@/lib/recognition'
 
 type Phase = 'idle' | 'recording' | 'denied' | 'unsupported' | 'error'
 
@@ -14,10 +15,15 @@ interface Recog {
   continuous: boolean
   interimResults: boolean
   lang: string
+  processLocally?: boolean
   onresult: ((ev: { results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal?: boolean }> }) => void) | null
   onerror: (() => void) | null
   start: () => void
   stop: () => void
+}
+
+type RecogCtor = (new () => Recog) & {
+  available?: (opts: { langs: string[]; processLocally: boolean }) => Promise<string>
 }
 
 export function useRecorder() {
@@ -26,6 +32,7 @@ export function useRecorder() {
   const [levels, setLevels] = useState<number[]>([])
   const [live, setLive] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const [onDevice, setOnDevice] = useState(false)
   const elapsed = useRef(0)
   const startedAt = useRef(0)
   const liveRef = useRef('')
@@ -40,6 +47,13 @@ export function useRecorder() {
   const generation = useRef(0)
 
   useEffect(() => () => { alive.current = false; cleanup() }, [])
+  useEffect(() => {
+    const w = window as unknown as { SpeechRecognition?: RecogCtor; webkitSpeechRecognition?: RecogCtor }
+    const Ctor = w.SpeechRecognition || w.webkitSpeechRecognition
+    let cancel = false
+    void prefersOnDeviceRecognition(Ctor).then((yes) => { if (!cancel) setOnDevice(yes) })
+    return () => { cancel = true }
+  }, [])
 
   function cleanup() {
     cancelAnimationFrame(raf.current)
@@ -70,7 +84,7 @@ export function useRecorder() {
     setSeconds(0)
     if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
       setPhase('unsupported')
-      setError('This browser cannot open a microphone. You can still play a sample take.')
+      setError('This browser cannot open a microphone. Play a sample take, or type instead.')
       return false
     }
     try {
@@ -110,13 +124,16 @@ export function useRecorder() {
       rec.ondataavailable = (e) => { if (e.data.size) chunks.current.push(e.data) }
       rec.start(250)
       recRef.current = rec
-      const SR = (window as unknown as { SpeechRecognition?: new () => Recog; webkitSpeechRecognition?: new () => Recog }).SpeechRecognition
-        || (window as unknown as { webkitSpeechRecognition?: new () => Recog }).webkitSpeechRecognition
+      const w = window as unknown as { SpeechRecognition?: RecogCtor; webkitSpeechRecognition?: RecogCtor }
+      const SR = w.SpeechRecognition || w.webkitSpeechRecognition
       if (SR) {
+        const local = await prefersOnDeviceRecognition(SR)
+        if (alive.current && mine === generation.current) setOnDevice(local)
         const r = new SR()
         r.continuous = true
         r.interimResults = true
         r.lang = 'en-US'
+        if (local) r.processLocally = true
         r.onresult = (ev) => {
           let t = ''
           for (let i = 0; i < ev.results.length; i++) t += `${ev.results[i][0]?.transcript || ''} `
@@ -124,7 +141,15 @@ export function useRecorder() {
           setLive(liveRef.current)
         }
         r.onerror = () => { /* browser speech is optional */ }
-        try { r.start() } catch { /* another recogniser may be running */ }
+        try {
+          r.start()
+        } catch {
+          if (local) {
+            r.processLocally = false
+            setOnDevice(false)
+            try { r.start() } catch { /* another recogniser may be running */ }
+          }
+        }
         recogRef.current = r
       }
       timer.current = window.setInterval(() => {
@@ -138,8 +163,8 @@ export function useRecorder() {
       const denied = name === 'NotAllowedError' || name === 'PermissionDeniedError'
       setPhase(denied ? 'denied' : 'error')
       setError(denied
-        ? 'Microphone permission is blocked. Allow it in the browser bar, or play a sample take.'
-        : 'The microphone could not start. Check that no other app is using it, or play a sample take.')
+        ? 'Microphone permission is blocked. Allow it in the browser bar, play a sample take, or type instead.'
+        : 'The microphone could not start. Play a sample take, or type instead.')
       cleanup()
       return false
     }
@@ -168,7 +193,7 @@ export function useRecorder() {
     })
   }
 
-  return { phase, seconds, levels, live, error, start, stop, setError, setPhase }
+  return { phase, seconds, levels, live, error, onDevice, start, stop, setError, setPhase }
 }
 
 export async function transcribeTake(stop: RecorderStop) {
