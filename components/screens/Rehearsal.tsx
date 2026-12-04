@@ -56,7 +56,7 @@ export default function Rehearsal() {
   }
 
   async function submit(text: string) {
-    const clean = text.trim()
+    const clean = text.replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim()
     const gate = scoreGate(clean)
     if (!clean || !gate.ok) {
       setDraft(clean)
@@ -96,7 +96,7 @@ export default function Rehearsal() {
     const reply: Msg = { who: 'ai', text: data.text || sc.script.ai2, int: Boolean(data.interruption) }
     const next = [...history, reply]
     setMsgs(next)
-    if (data.done || next.filter((m) => m.who === 'user').length >= 3) {
+    if (next.filter((m) => m.who === 'user').length >= 3) {
       const transcript = next.filter((m) => m.who === 'user').map((m) => m.text).join(' ')
       const scored = await requestScore({ text: transcript, durationSec: Math.max(20, transcript.split(/\s+/).length / 2.2), framework: sc.framework })
       setScore(scored)

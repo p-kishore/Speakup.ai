@@ -139,7 +139,7 @@ You are ${input.who}, ${input.role}, in ${input.country}. Tone: ${input.tone}. S
 Hostility dial ${input.hostility}/3. Interruption dial ${input.interruptions}/3.
 Stay in character. 1 or 2 sentences. Push on the decision, the date, or a missing number. Do not coach them in this reply.
 If the interruption dial is 3, or they have not given a date, set interruption true.
-Set done true only after they have answered at least twice and you have what you need.
+Set done true only after they have answered three times. Before that, ask the next question and leave done false.
 History:
 ${input.history.map((t) => `${t.who === 'ai' ? input.who : 'User'}: ${t.text}`).join('\n')}
 User just said: ${input.userText || '(silence)'}

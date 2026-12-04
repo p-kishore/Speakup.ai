@@ -33,12 +33,14 @@ export function demoStakeholderReply(input: {
     else text = interruption
       ? `Sorry to cut in. Give me the date first. You opened with “${snippet}”.`
       : scripted[0]
-  } else {
+  } else if (userTurns === 2) {
     text = hard
-      ? `Fine. What is the one risk I am taking if I say yes?`
+      ? 'Fine. What is the one risk I am taking if I say yes?'
       : sc.script.ai2
+  } else {
+    text = 'Good. I have the ask. I’ll decide from here.'
   }
-  const done = userTurns >= 2
+  const done = userTurns >= 3
   return { text, interruption, hint: sc.script.hint, done, persona: sc.who }
 }
 
