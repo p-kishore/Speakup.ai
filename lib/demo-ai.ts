@@ -55,7 +55,7 @@ export function demoDebrief(score: Pick<ScoreResult, 'structure' | 'fillersPerMi
 export function demoRewrite(text: string) {
   const preset = rewrites.find((r) => r.before.trim() === text.trim())
   if (preset) return { after: preset.after, changes: preset.changes, beats: undefined as { k: string; t: string }[] | undefined }
-  const hedges = /\b(basically|actually|just|kind of|sort of|i think|i feel like|maybe|slightly|a little bit|if that'?s okay|so)\b[,]?\s*/gi
+  const hedges = /\b(basically|actually|just|kind of|sort of|i think|i feel like|maybe|slightly|a little bit|if that'?s okay|so|um|uh|er|ah|erm|hmm)\b[,]?\s*/gi
   let s = text
     .replace(hedges, '')
     .replace(/kindly do the needful/gi, 'Could you take care of this')

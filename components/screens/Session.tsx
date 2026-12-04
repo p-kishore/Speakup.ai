@@ -7,12 +7,17 @@ import { useNav } from '@/components/nav'
 import { usePractice } from '@/components/practice'
 import { transcribeTake, useRecorder } from '@/components/useRecorder'
 import { Btn, Card, Chip, CountUp, Meter, Ring, Waveform, cx } from '@/components/ui'
+import { LiveStrip, PhraseUpgrades, RefusalCard, SayItBetter } from '@/components/SayItBetter'
 import { requestScore } from '@/lib/client-score'
-import { playVoice, stopPlayback } from '@/lib/speech'
+import { scoreGate } from '@/lib/honesty'
+import { recognitionNotice } from '@/lib/recognition'
+import { pushPatterns, type PatternKind } from '@/lib/plan'
+import { rememberLoop, snapshotOf, workplaceRewrite, type LoopSnapshot } from '@/lib/loops'
+import { playVoice, speak, stopPlayback } from '@/lib/speech'
 import { uploadRecording } from '@/lib/sync'
 import type { MarkedWord, ScoreResult } from '@/lib/types'
 
-type Step = 'warmup' | 'drill' | 'score' | 'listen' | 'takeaway'
+type Step = 'warmup' | 'drill' | 'review' | 'retry' | 'score' | 'listen' | 'takeaway'
 const order: Step[] = ['warmup', 'drill', 'listen', 'takeaway']
 const segLabel: Record<string, string> = { warmup: 'Warm-up · 2 min', drill: 'Core drill · 5 min', listen: 'Listen · 3 min', takeaway: 'Takeaway' }
 
@@ -51,15 +56,54 @@ export default function Session() {
   const [step, setStep] = useState<Step>('warmup')
   const [score, setScore] = useState<ScoreResult | null>(null)
   const [said, setSaid] = useState('')
-  const idx = step === 'score' ? 1 : order.indexOf(step)
+  const [audioUrl, setAudioUrl] = useState<string | undefined>()
+  const [refusal, setRefusal] = useState<{ title: string; reason: string } | null>(null)
+  const [loopRewrite, setLoopRewrite] = useState({ rewrite: '', reason: '' })
+  const [compare, setCompare] = useState<{ before: LoopSnapshot; after?: LoopSnapshot } | null>(null)
+  const priorSnap = useRef<LoopSnapshot | null>(null)
+  const idx = step === 'score' || step === 'review' || step === 'retry' ? 1 : order.indexOf(step)
   useEffect(() => () => stopPlayback(), [])
   const uk = state.meetings.find((m) => m.country === 'UK')
   const director = uk?.who?.split(' ')[0] || 'Eleanor'
 
-  function finish(next: ScoreResult, transcript: string) {
-    setScore(next)
+  const brief = 'Migration is amber, testing is at 70%, cutover is the 28th. You need one decision by Thursday.'
+  function finish(next: ScoreResult, transcript: string, url?: string) {
+    const gate = scoreGate(transcript, brief)
+    const kinds: PatternKind[] = []
+    if (next.fillersPerMin >= 4) kinds.push('filler')
+    if (next.hedgeCount >= 1) kinds.push('hedge')
+    if ((next.askAtSec != null && next.askAtSec > 12) || next.structure < 68) kinds.push('late-headline')
+    if (next.fixes.length) kinds.push('grammar')
+    if (gate.ok) pushPatterns(kinds)
+    const rewrite = workplaceRewrite(transcript)
+    const snap = snapshotOf(next)
+    const before = priorSnap.current ?? snap
+    const after = priorSnap.current ? snap : undefined
+    setLoopRewrite(rewrite)
     setSaid(transcript)
-    setStep('score')
+    setAudioUrl(url)
+    setCompare({ before, after })
+    if (!gate.ok) {
+      setRefusal(gate)
+      setScore(null)
+      setStep('retry')
+      return
+    }
+    priorSnap.current = snap
+    rememberLoop({
+      id: `loop-${Date.now()}`,
+      at: new Date().toISOString(),
+      source: 'session',
+      prompt: brief,
+      transcript,
+      rewrite: rewrite.rewrite,
+      reason: rewrite.reason,
+      before,
+      after,
+    })
+    setRefusal(null)
+    setScore(next)
+    setStep('review')
   }
 
   return (
@@ -72,7 +116,7 @@ export default function Session() {
               <div key={s} className="flex-1"><div className="h-2 rounded-full bg-sand overflow-hidden"><motion.div className="h-full rounded-full bg-coral" initial={false} animate={{ width: i < idx ? '100%' : i === idx ? '55%' : '0%' }} transition={{ duration: 0.6 }} /></div></div>
             ))}
           </div>
-          <div className="hidden sm:flex items-center gap-1.5 text-sm font-bold text-[#9A6400] bg-sun-soft rounded-full px-3 h-9"><Flame size={15} className="text-sun" fill="#FFB938" /> {streak}</div>
+          <div className="hidden sm:flex items-center gap-1.5 text-sm font-bold text-[#7A4E00] bg-sun-soft rounded-full px-3 h-9"><Flame size={15} className="text-sun" fill="#FFB938" /> {streak}</div>
         </div>
         <div className="mt-3 text-sm font-semibold text-ink-soft">{step === 'score' ? 'Core drill · your score' : segLabel[step]}</div>
       </div>
@@ -81,6 +125,13 @@ export default function Session() {
           <motion.div key={step} initial={{ opacity: 0, x: 50 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -50 }} transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}>
             {step === 'warmup' && <Warmup next={() => setStep('drill')} />}
             {step === 'drill' && <Drill director={director} onScored={finish} />}
+            {step === 'retry' && refusal && <RefusalCard title={refusal.title} reason={refusal.reason} onRetry={() => { setRefusal(null); setStep('drill') }} />}
+            {step === 'review' && score && compare && (
+              <div>
+                <SayItBetter transcript={said} rewrite={loopRewrite.rewrite} reason={loopRewrite.reason} before={compare.before} after={compare.after} audioUrl={audioUrl} onAgain={() => setStep('drill')} onContinue={() => setStep('score')} continueLabel="See the score" />
+                <PhraseUpgrades transcript={said} onRespeak={() => setStep('drill')} />
+              </div>
+            )}
             {step === 'score' && score && <ScoreView score={score} text={said} next={() => setStep('listen')} />}
             {step === 'listen' && <Listen next={() => setStep('takeaway')} />}
             {step === 'takeaway' && score && <Takeaway score={score} onDone={() => completeSession({ kind: 'daily', minutes: 10, transcript: said, framework: 'ppf', score, prompt: `Status update to ${director}` })} />}
@@ -112,7 +163,7 @@ function Warmup({ next }: { next: () => void }) {
         </div>
         <p className="display text-3xl sm:text-4xl leading-[1.4] font-medium">
           {words.map((w, k) => (
-            <span key={k} className={cx('inline-block mr-3 transition-all duration-150', k === i ? 'text-coral scale-110' : k < i ? 'text-ink' : 'text-ink/25')}>{w}</span>
+            <span key={k} className={cx('inline-block mr-3 transition-all duration-150', k === i ? 'text-coral-dark scale-110' : k < i ? 'text-ink' : 'text-ink-mute')}>{w}</span>
           ))}
         </p>
         <div className="mt-8 max-w-sm mx-auto">
@@ -128,10 +179,11 @@ function Warmup({ next }: { next: () => void }) {
   )
 }
 
-function Drill({ director, onScored }: { director: string; onScored: (s: ScoreResult, text: string) => void }) {
+function Drill({ director, onScored }: { director: string; onScored: (s: ScoreResult, text: string, audioUrl?: string) => void }) {
   const rec = useRecorder()
   const toks = useMemo(() => tokenize(), [])
-  const [mode, setMode] = useState<'ready' | 'live' | 'sample' | 'analyze'>('ready')
+  const [mode, setMode] = useState<'ready' | 'live' | 'sample' | 'analyze' | 'type'>('ready')
+  const [typed, setTyped] = useState('')
   const [n, setN] = useState(0)
   const [ana, setAna] = useState(0)
   const [flash, setFlash] = useState<string | null>(null)
@@ -165,6 +217,13 @@ function Drill({ director, onScored }: { director: string; onScored: (s: ScoreRe
     const words = text.split(/\s+/).filter(Boolean).length
     const durationSec = Math.max(20, Math.round((words / 142) * 60))
     const score = await requestScore({ text, durationSec, framework: 'ppf' })
+    onScored(score, text)
+  }
+  async function submitTyped() {
+    const text = typed.trim()
+    const words = text.split(/\s+/).filter(Boolean).length
+    const durationSec = Math.max(8, Math.round((Math.max(words, 1) / 140) * 60))
+    const score = await requestScore({ text: text || ' ', durationSec, framework: 'ppf' })
     onScored(score, text)
   }
   useEffect(() => {
@@ -202,7 +261,7 @@ function Drill({ director, onScored }: { director: string; onScored: (s: ScoreRe
     const score = await requestScore({ text, words, durationSec: heard, framework: 'ppf' })
     const id = `daily-${Date.now()}`
     if (take.blob) void uploadRecording(take.blob, id, text, words || [], take.duration)
-    onScored(score, text)
+    onScored(score, text, take.blob ? URL.createObjectURL(take.blob) : undefined)
   }
 
   const liveFillers = rec.live.split(/\s+/).filter((w) => /^(um|uh|er|ah|basically|actually)[,.!?]*$/i.test(w)).length
@@ -228,6 +287,7 @@ function Drill({ director, onScored }: { director: string; onScored: (s: ScoreRe
       <div className="flex flex-wrap items-center gap-2"><Chip tone="coral">Core drill</Chip><Chip tone="sand">Past · Present · Future</Chip><Chip tone="sand">60 seconds</Chip></div>
       <h1 className="display text-3xl sm:text-5xl font-semibold mt-4 leading-tight">Give a status update to {director}, your UK Programme Director.</h1>
       <p className="text-ink-soft mt-2 text-lg">Migration is amber, testing is at 70%, cutover is the 28th. You need one decision by Thursday.</p>
+      <p className="mt-3 text-sm text-ink-mute max-w-2xl">{recognitionNotice(rec.onDevice)}</p>
       {rec.error && mode === 'ready' && <div role="alert" className="mt-4 rounded-2xl bg-coral-soft text-coral-dark px-4 py-3 text-sm font-semibold">{rec.error}</div>}
 
       <div className="mt-6 grid grid-cols-1 md:grid-cols-[1fr_220px] gap-4">
@@ -238,10 +298,17 @@ function Drill({ director, onScored }: { director: string; onScored: (s: ScoreRe
           </div>
           <div className="relative flex-1 flex flex-col justify-center py-4 min-h-[140px]">
             {mode === 'ready' && <p className="text-center text-ink-soft text-lg px-4">Tap the mic and speak naturally. Fillers are flagged as you go. If the microphone is blocked, play the sample take.</p>}
+            {mode === 'type' && (
+              <label className="block text-left">
+                <span className="sr-only">Type this take</span>
+                <textarea value={typed} onChange={(e) => setTyped(e.target.value)} rows={4} className="w-full rounded-2xl border-2 border-line p-3 outline-none focus:border-coral" placeholder="Type the status update you would have said" />
+              </label>
+            )}
             {mode === 'sample' && <Words words={toks.slice(0, n).map((t) => ({ w: t.w, kind: t.kind }))} />}
             {mode === 'live' && <p className="text-[19px] sm:text-xl leading-[1.7]">{rec.live || <span className="text-ink-mute">Listening…</span>}</p>}
           </div>
           <div className="relative"><Waveform active={recording} levels={mode === 'live' ? rec.levels : undefined} bars={48} height={72} color="#F4623A" /></div>
+          {mode === 'live' && <LiveStrip text={rec.live} elapsed={rec.seconds} active />}
           <div className="relative mt-5 flex items-center justify-center gap-3">
             {mode === 'ready' && (
               <button type="button" onClick={() => void startLive()} className="relative h-20 w-20 rounded-full bg-coral text-white grid place-items-center shadow-coral" aria-label="Start recording">
@@ -250,8 +317,15 @@ function Drill({ director, onScored }: { director: string; onScored: (s: ScoreRe
             )}
             {mode === 'live' && <button type="button" onClick={() => void stopLive()} className="h-20 w-20 rounded-full bg-ink text-white grid place-items-center shadow-pop" aria-label="Stop recording"><Square size={26} fill="currentColor" /></button>}
             {mode === 'sample' && <button type="button" onClick={() => void finishSample()} className="h-20 w-20 rounded-full bg-ink text-white grid place-items-center shadow-pop" aria-label="Stop sample"><Square size={26} fill="currentColor" /></button>}
+            {mode === 'type' && <Btn onClick={() => void submitTyped()}>Score this take</Btn>}
           </div>
-          {mode === 'ready' && <button type="button" onClick={() => { setN(0); setMode('sample') }} className="relative mt-3 text-sm font-semibold text-ink-soft underline">No microphone? Play a sample take</button>}
+          {mode === 'ready' && (
+            <div className="relative mt-3 flex flex-wrap justify-center gap-x-4 gap-y-1">
+              <button type="button" onClick={() => { setN(0); setMode('sample'); speak(sampleText()) }} className="text-sm font-semibold text-ink-soft underline">No microphone? Play a sample take</button>
+              <button type="button" onClick={() => setMode('type')} className="text-sm font-semibold text-ink-soft underline">Type this take</button>
+            </div>
+          )}
+          {mode === 'type' && <button type="button" onClick={() => setMode('ready')} className="relative mt-3 text-sm font-semibold text-ink-soft underline">Back to the mic</button>}
           <AnimatePresence>{flash && mode === 'sample' && <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="absolute right-6 top-16 rounded-full bg-coral text-white text-sm font-bold px-3 py-1.5 shadow-coral">“{flash}” caught</motion.div>}</AnimatePresence>
         </Card>
         <div className="grid grid-cols-2 md:grid-cols-1 gap-4 content-start">
@@ -349,7 +423,7 @@ function Listen({ next }: { next: () => void }) {
         {opts.map((o, i) => {
           const st = pick === null ? 'idle' : i === correct ? 'right' : i === pick ? 'wrong' : 'dim'
           return (
-            <button key={o} type="button" disabled={pick !== null} onClick={() => { setPick(i); recordListen('sc', i === correct) }}
+            <button key={o} type="button" disabled={pick !== null} onClick={() => { setPick(i); recordListen('sc', i === correct); if (i !== correct) pushPatterns(['missed-number']) }}
               className={cx('rounded-2xl border-2 px-5 py-4 text-left font-semibold text-lg flex items-center justify-between', st === 'idle' && 'bg-white border-line hover:border-iris', st === 'right' && 'bg-mint-soft border-mint', st === 'wrong' && 'bg-coral-soft border-coral', st === 'dim' && 'bg-white border-line opacity-50')}>
               {o}{st === 'right' && <Check className="text-mint" strokeWidth={3} />}{st === 'wrong' && <X className="text-coral" strokeWidth={3} />}</button>)
         })}
@@ -372,7 +446,7 @@ function Takeaway({ score, onDone }: { score: ScoreResult; onDone: () => void })
     <div className="text-center relative pt-6">
       <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} className="mx-auto h-24 w-24 rounded-full bg-mint text-white grid place-items-center shadow-pop"><Check size={48} strokeWidth={3.5} /></motion.div>
       <h1 className="display text-4xl sm:text-6xl font-semibold mt-6">Session complete.</h1>
-      <p className="text-ink-soft text-lg mt-2">10 minutes. Streak <b className="text-ink"><CountUp to={Math.max(streak, 1)} duration={0.6} /></b>.</p>
+      <p className="text-ink-soft text-lg mt-2">10 minutes. Streak <b className="text-ink"><CountUp to={Math.max(streak, 1)} duration={0.6} /></b>. Tomorrow’s plan on Today will use what was hard.</p>
       <div className="mt-8 mx-auto max-w-xl rounded-[32px] bg-ink text-cream p-7 text-left shadow-pop relative overflow-hidden">
         <Chip tone="coral">Your one takeaway</Chip>
         <p className="display text-2xl sm:text-3xl mt-3 leading-snug">{score.takeaway}</p>

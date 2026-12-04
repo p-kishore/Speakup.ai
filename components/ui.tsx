@@ -10,7 +10,7 @@ type Variant = 'primary' | 'dark' | 'soft' | 'ghost' | 'white'
 export function Btn({ variant = 'primary', size = 'md', className, children, ...rest }:
   { variant?: Variant; size?: 'sm' | 'md' | 'lg' } & HTMLMotionProps<'button'>) {
   const v: Record<Variant, string> = {
-    primary: 'bg-coral text-white shadow-coral hover:bg-coral-dark',
+    primary: 'bg-coral-dark text-white shadow-coral hover:bg-[#8a3016]',
     dark: 'bg-ink text-cream hover:bg-black shadow-pop',
     soft: 'bg-sand text-ink hover:bg-[#ECDFCB]',
     ghost: 'bg-transparent text-ink hover:bg-sand',
@@ -32,11 +32,11 @@ export function Card({ className, children, ...rest }: { className?: string; chi
 }
 
 export function Chip({ tone = 'sand', children, className }: { tone?: 'sand' | 'coral' | 'iris' | 'mint' | 'sun' | 'ink'; children: ReactNode; className?: string }) {
-  const t = { sand: 'bg-sand text-ink-soft', coral: 'bg-coral-soft text-coral-dark', iris: 'bg-iris-soft text-iris', mint: 'bg-mint-soft text-mint', sun: 'bg-sun-soft text-[#9A6400]', ink: 'bg-ink text-cream' }[tone]
+  const t = { sand: 'bg-sand text-ink-soft', coral: 'bg-coral-soft text-coral-dark', iris: 'bg-iris-soft text-iris', mint: 'bg-mint-soft text-mint', sun: 'bg-sun-soft text-[#7A4E00]', ink: 'bg-ink text-cream' }[tone]
   return <span className={cx('inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap', t, className)}>{children}</span>
 }
 
-export const toneBg = { coral: 'bg-coral-soft text-coral-dark', iris: 'bg-iris-soft text-iris', mint: 'bg-mint-soft text-mint', sun: 'bg-sun-soft text-[#9A6400]' }
+export const toneBg = { coral: 'bg-coral-soft text-coral-dark', iris: 'bg-iris-soft text-iris', mint: 'bg-mint-soft text-mint', sun: 'bg-sun-soft text-[#7A4E00]' }
 export const toneHex = { coral: '#F4623A', iris: '#5B4BF0', mint: '#1FA67A', sun: '#FFB938' }
 
 /* ---------- Motion helpers ---------- */

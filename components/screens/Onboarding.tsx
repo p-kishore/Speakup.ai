@@ -7,6 +7,7 @@ import { useNav } from '@/components/nav'
 import { usePractice } from '@/components/practice'
 import { transcribeTake, useRecorder } from '@/components/useRecorder'
 import { Btn, Chip, Logo, Waveform, cx } from '@/components/ui'
+import { recognitionNotice } from '@/lib/recognition'
 import { cityFor } from '@/lib/store'
 import type { Meeting, Profile } from '@/lib/types'
 
@@ -132,15 +133,18 @@ export default function Onboarding() {
 function Baseline({ onText }: { onText: (t: string) => void }) {
   const rec = useRecorder()
   const [note, setNote] = useState('A short baseline, so later weeks have something to compare.')
+  const [typed, setTyped] = useState('')
   async function toggle() {
     if (rec.phase === 'recording') {
       const take = await rec.stop()
       const tr = await transcribeTake(take)
-      onText(tr.text || take.transcript)
-      setNote(tr.text ? 'Baseline captured. You can re-record, or continue.' : 'We didn’t catch words. You can retry, or continue and record inside today’s session.')
+      const heard = (tr.text || take.transcript || '').trim()
+      onText(heard)
+      setNote(heard ? 'Baseline captured. You can re-record, or continue.' : 'We didn’t catch words. Type a line below, or continue and record in today’s session.')
       return
     }
-    await rec.start()
+    const ok = await rec.start()
+    if (!ok) setNote('The microphone is unavailable. Type a line below, or continue without a baseline.')
   }
   return (
     <div>
@@ -153,6 +157,9 @@ function Baseline({ onText }: { onText: (t: string) => void }) {
         </button>
         <p className="mt-3 text-sm font-semibold text-ink-soft" role="status">{rec.error || (rec.phase === 'recording' ? `Recording · ${rec.seconds}s` : note)}</p>
         {rec.live && <p className="mt-3 text-left text-[15px] leading-relaxed">{rec.live}</p>}
+        <p className="mt-3 text-xs text-ink-mute">{recognitionNotice(rec.onDevice)}</p>
+        <label className="mt-4 block text-left text-sm font-semibold" htmlFor="baseline-type">Or type it</label>
+        <textarea id="baseline-type" value={typed} onChange={(e) => { setTyped(e.target.value); onText(e.target.value.trim()) }} rows={3} className="mt-2 w-full rounded-2xl border-2 border-line p-3 text-left outline-none focus:border-coral" placeholder="I lead the migration, and I want my first sentence to carry the decision." />
       </div>
     </div>
   )
@@ -177,7 +184,7 @@ function Plan({ role, goals: g, onDone }: { role: string; goals: string[]; onDon
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="mt-8 mx-auto max-w-md rounded-[28px] bg-ink text-cream p-6 text-left shadow-pop">
           <Chip tone="coral">Week 1 focus</Chip>
           <p className="display text-2xl mt-3 font-semibold">Answer first, then silence over fillers.</p>
-          <p className="text-cream/70 text-sm mt-2">For a {role.toLowerCase()} with {g.length || 'a few'} goals. First session: ten minutes, built around your rooms.</p>
+          <p className="text-cream/80 text-sm mt-2">For a {role.toLowerCase()} with {g.length || 'a few'} goals. Ten minutes: you hear yourself back, get one clearer line, and we only score a real answer. Tomorrow’s plan follows whatever was hard.</p>
           <Btn className="w-full mt-5" size="lg" onClick={onDone}>Go to my dashboard <ArrowRight size={18} /></Btn>
         </motion.div>
       )}
