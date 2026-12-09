@@ -18,12 +18,12 @@ function HeroMock() {
           <span className="text-xs text-cream/60">Past · Present · Future</span>
         </div>
         <p className="relative mt-5 text-[17px] leading-relaxed text-cream/90">
-          “Quick update on the migration. We are <mark className="bg-coral/90 text-white rounded px-1">um</mark> amber but recoverable. Mapping is done, testing is at seventy percent, and <mark className="bg-sun/90 text-ink rounded px-1">I think maybe</mark> we hold the 28th if you approve…”
+          “Quick update on the migration. We are <mark className="bg-coral-dark text-white rounded px-1">um</mark> amber but recoverable. Mapping is done, testing is at seventy percent, and <mark className="bg-sun text-ink rounded px-1">I think maybe</mark> we hold the 28th if you approve…”
         </p>
         <div className="relative mt-4"><Waveform bars={44} height={64} color="#FF8A66" /></div>
         <div className="relative mt-4 grid grid-cols-3 gap-2 text-center">
           {[['Pace', '142', 'WPM'], ['Fillers', '4.2', '/min'], ['Pauses', '71', '/100']].map(([a, b, c]) => (
-            <div key={a} className="rounded-2xl bg-white/8 border border-white/10 py-2.5"><div className="text-[11px] uppercase tracking-wider text-cream/50">{a}</div><div className="text-xl font-bold">{b}<span className="text-xs font-medium text-cream/50 ml-0.5">{c}</span></div></div>
+            <div key={a} className="rounded-2xl bg-white/8 border border-white/10 py-2.5"><div className="text-[11px] uppercase tracking-wider text-cream/80">{a}</div><div className="text-xl font-bold">{b}<span className="text-xs font-medium text-cream/80 ml-0.5">{c}</span></div></div>
           ))}
         </div>
       </motion.div>
@@ -54,6 +54,7 @@ export default function Landing() {
           </div>
         </div>
       </header>
+      <main id="content">
 
       {/* Hero */}
       <section className="mx-auto max-w-6xl px-5 pt-12 pb-20 lg:pt-20 grid grid-cols-1 lg:grid-cols-[1.05fr_1fr] gap-14 items-center">
@@ -64,7 +65,7 @@ export default function Landing() {
               <motion.span key={i} initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 + i * 0.08, type: 'spring', stiffness: 120, damping: 16 }} className="inline-block mr-[0.25em]">{w}</motion.span>
             ))}
             <br />
-            <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.6 }} className="italic text-coral">where it counts.</motion.span>
+            <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.6 }} className="italic text-coral-dark">where it counts.</motion.span>
           </h1>
           <motion.p initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.8 }} className="mt-6 text-lg sm:text-xl text-ink-soft max-w-xl leading-relaxed">
             Speakup is a daily-practice coach for professionals who talk to senior stakeholders across countries. Sound clear and credible, and understand every accent on the call.
@@ -84,7 +85,7 @@ export default function Landing() {
       {/* Problem */}
       <section className="bg-ink text-cream relative overflow-hidden grain">
         <div className="mx-auto max-w-6xl px-5 py-24">
-          <Reveal><div className="text-xs font-bold tracking-[0.14em] uppercase text-coral">Two problems, one product</div>
+          <Reveal><div className="text-xs font-bold tracking-[0.14em] uppercase text-coral-dark">Two problems, one product</div>
             <h2 className="display text-4xl sm:text-5xl mt-3 max-w-3xl font-semibold">Being understood is half the call. Understanding them is the other half.</h2></Reveal>
           <div className="mt-12 grid grid-cols-1 md:grid-cols-2 gap-5">
             <Reveal><div className="rounded-[32px] bg-white/6 border border-white/10 p-8 h-full">
@@ -106,7 +107,7 @@ export default function Landing() {
 
       {/* Loop */}
       <section id="loop" className="mx-auto max-w-6xl px-5 py-24">
-        <Reveal><div className="text-xs font-bold tracking-[0.14em] uppercase text-coral">The daily loop</div><h2 className="display text-4xl sm:text-5xl mt-3 max-w-2xl font-semibold">Ten minutes. Three parts. One specific takeaway.</h2></Reveal>
+        <Reveal><div className="text-xs font-bold tracking-[0.14em] uppercase text-coral-dark">The daily loop</div><h2 className="display text-4xl sm:text-5xl mt-3 max-w-2xl font-semibold">Ten minutes. Three parts. One specific takeaway.</h2></Reveal>
         <div className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-5">
           {[{ t: 'Warm-up', m: '2 min', d: 'A pace, breath or one-sentence clarity drill to get your voice moving.', icon: Sparkles, c: 'bg-sun-soft text-[#7A4E00]' },
             { t: 'Core drill', m: '5 min', d: 'One scenario or technique. Recorded and scored on pace, fillers, pauses and structure.', icon: Target, c: 'bg-coral-soft text-coral-dark' },
@@ -127,7 +128,7 @@ export default function Landing() {
       <section id="rehearse" className="bg-sand/60 border-y border-line">
         <div className="mx-auto max-w-6xl px-5 py-24 grid grid-cols-1 lg:grid-cols-2 gap-14 items-center">
           <Reveal>
-            <div className="text-xs font-bold tracking-[0.14em] uppercase text-coral">Scenario rehearsal</div>
+            <div className="text-xs font-bold tracking-[0.14em] uppercase text-coral-dark">Scenario rehearsal</div>
             <h2 className="display text-4xl sm:text-5xl mt-3 font-semibold">Rehearse with an AI stakeholder who interrupts.</h2>
             <p className="mt-5 text-lg text-ink-soft">Pick a situation. We fill it with your role, your topic and the real people from your three recurring meetings. Turn up the accent, pace, interruptions and hostility as you improve.</p>
             <ul className="mt-6 space-y-3">{['Role-neutral scenarios, personalised to you', 'Four difficulty dials, not just “easy / hard”', 'Instant coaching on the exact sentence that slipped'].map((t) => <li key={t} className="flex gap-3 font-medium"><Check size={20} className="text-mint shrink-0 mt-0.5" strokeWidth={3} />{t}</li>)}</ul>
@@ -147,7 +148,7 @@ export default function Landing() {
 
       {/* Accents */}
       <section id="accents" className="mx-auto max-w-6xl px-5 py-24">
-        <Reveal><div className="text-xs font-bold tracking-[0.14em] uppercase text-coral">Accent comprehension</div><h2 className="display text-4xl sm:text-5xl mt-3 max-w-3xl font-semibold">Train your ear on the voices in your calendar.</h2>
+        <Reveal><div className="text-xs font-bold tracking-[0.14em] uppercase text-coral-dark">Accent comprehension</div><h2 className="display text-4xl sm:text-5xl mt-3 max-w-3xl font-semibold">Train your ear on the voices in your calendar.</h2>
           <p className="text-lg text-ink-soft mt-4 max-w-2xl">Controllable speed. Dictation, key points, action items and spot-the-number. The trainer serves more of what you miss.</p></Reveal>
         <div className="mt-10 -mx-5 overflow-hidden"><div className="flex gap-3 w-max animate-marquee px-5">
           {[...accents, ...accents].map((a, i) => (
@@ -159,12 +160,12 @@ export default function Landing() {
       {/* Progress + prep */}
       <section className="mx-auto max-w-6xl px-5 pb-24 grid grid-cols-1 md:grid-cols-2 gap-5">
         <Reveal><div className="rounded-[32px] bg-white border border-line shadow-soft p-8 h-full">
-          <div className="text-xs font-bold tracking-[0.14em] uppercase text-coral">Measurable progress</div>
+          <div className="text-xs font-bold tracking-[0.14em] uppercase text-coral-dark">Measurable progress</div>
           <h3 className="display text-3xl mt-2 font-semibold">“Your filler rate dropped from 9 to 5 per minute.”</h3>
           <div className="mt-6 flex items-center gap-6"><Ring value={78} size={112} color="#1FA67A"><div className="text-center"><div className="text-2xl font-bold"><CountUp to={46} suffix="%" /></div><div className="text-[10px] text-ink-mute -mt-0.5">fewer fillers</div></div></Ring>
             <p className="text-ink-soft">Pace, fillers, pauses, structure, conciseness and clarity, tracked weekly with honest reliability labels.</p></div>
         </div></Reveal>
-        <Reveal delay={0.1}><div className="rounded-[32px] bg-coral text-white p-8 h-full relative overflow-hidden">
+        <Reveal delay={0.1}><div className="rounded-[32px] bg-coral-dark text-white p-8 h-full relative overflow-hidden">
           <div className="absolute -right-10 -bottom-10 h-52 w-52 rounded-full bg-white/15" />
           <CalendarClock size={28} /><h3 className="display text-3xl mt-3 font-semibold">Pre-meeting prep mode</h3>
           <p className="mt-2 text-white/85 text-lg">Type “Thursday, steering committee, UK director.” Get a 15-minute rehearsal built for that exact room.</p>
@@ -176,13 +177,14 @@ export default function Landing() {
       <section id="stance" className="bg-ink text-cream">
         <div className="mx-auto max-w-4xl px-5 py-24 text-center">
           <Reveal><Shield className="mx-auto text-sun" size={36} />
-            <h2 className="display text-4xl sm:text-6xl mt-5 font-semibold">Clarity, <span className="italic text-coral">not</span> accent erasure.</h2>
+            <h2 className="display text-4xl sm:text-6xl mt-5 font-semibold">Clarity, <span className="italic text-coral-dark">not</span> accent erasure.</h2>
             <p className="mt-6 text-lg text-cream/70 max-w-2xl mx-auto">You will never see an “accent score”. We measure whether you are understood: pace, pauses and intelligibility. Your voice stays yours.</p></Reveal>
           <Reveal delay={.1}><div className="mt-10 flex justify-center gap-3 flex-wrap">{frameworks.slice(0, 4).map((f) => <Chip key={f.id} tone="sand">{f.name}</Chip>)}<Chip tone="sand">+ 4 more frameworks</Chip></div></Reveal>
           <Reveal delay={.15}><Btn size="lg" className="mt-12" onClick={() => go('onboarding')}>Start free <ArrowRight size={18} /></Btn></Reveal>
         </div>
       </section>
-      <footer className="bg-ink text-cream/50 text-center text-sm pb-10">Design prototype · all data is fictional · <button className="underline" onClick={() => go('home')}>Jump to demo app</button></footer>
+      <footer className="bg-ink text-cream/80 text-center text-sm pb-10"><button className="underline min-h-11 px-3" onClick={() => go('home')}>Open demo app</button></footer>
+      </main>
     </div>
   )
 }

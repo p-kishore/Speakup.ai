@@ -12,6 +12,7 @@ With no environment variables the app builds, runs and deploys.
 - The first visit opens a **sample workspace** (Asha, eight weeks) so every screen has a story. Onboarding replaces it with your own workspace. Restore the sample from **Account**.
 - Scoring of pace, fillers and pauses is deterministic and runs in the app. Structure, conciseness, clarity, rewrites, prep plans and the stakeholder fall back to the same rubrics and canned lines when no model key is set.
 - Listening clips and the stakeholder use the browser **Web Speech API** when it exists. Nothing is downloaded from YouTube or podcasts. Video talks play only from `youtube-nocookie.com` after you tap play.
+- Your **recording and replay** stay in the browser. Speech recognition prefers an on-device recogniser when the browser already has one. Otherwise Chrome’s Web Speech API may send audio to a server. You can always type the turn instead.
 
 ## Scripts
 
