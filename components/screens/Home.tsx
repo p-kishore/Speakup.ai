@@ -44,6 +44,20 @@ export default function Home() {
           <h1 className="display text-4xl sm:text-5xl font-semibold mt-1">{clock ? greeting(clock) : 'Hello'}, {user.name}.</h1></div>
         <Btn variant="white" className="shrink-0" onClick={() => go('prep')}><CalendarClock size={17} /> <span className="sm:hidden">Thursday prep</span><span className="hidden sm:inline">Thursday prep ready</span></Btn>
       </Rise>
+      <Rise className="mt-6">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          {([
+            ['Read it back', 'Confirm the number, the date, and the owner after you listen.', 'accent'],
+            ['Shape it for the room', 'One update, retold for the listener in front of you.', 'audiences'],
+            ['Questions they will ask', 'Find the soft claim, then rehearse the pushback.', 'prep'],
+          ] as const).map(([t, d, to]) => (
+            <button key={t} type="button" onClick={() => go(to)} className="text-left rounded-3xl bg-white border border-line p-4 min-h-11 hover:bg-sand">
+              <div className="font-bold">{t}</div>
+              <p className="text-sm text-ink-soft mt-1">{d}</p>
+            </button>
+          ))}
+        </div>
+      </Rise>
 
       {tomorrow.length > 0 && (
         <Rise className="mt-6">

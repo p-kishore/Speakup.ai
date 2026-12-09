@@ -5,6 +5,7 @@ import { ArrowRight, CalendarClock, Check, Headphones, Loader2, Mic, RotateCcw, 
 import { useEffect, useState } from 'react'
 import { useNav } from '@/components/nav'
 import { Btn, Card, Chip, Rise, Stagger, cx } from '@/components/ui'
+import { radar } from '@/lib/radar'
 
 const days = ['Tue', 'Wed', 'Thu', 'Fri']
 const kinds = ['Steering committee', 'Status update', 'Client escalation', '1:1 with senior', 'Budget review']
@@ -49,13 +50,14 @@ export default function Prep() {
         {phase === 'form' && (
           <motion.div key="f" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -20 }} className="mt-8">
             <Card className="p-6 sm:p-8">
-              <div className="rounded-2xl bg-cream p-4 sm:p-5 text-lg sm:text-2xl display font-medium leading-snug">“<span className="text-coral">{day}</span>, <span className="text-coral">{kind.toLowerCase()}</span>, <span className="text-coral">{w}</span>”</div>
+              <div className="rounded-2xl bg-cream p-4 sm:p-5 text-lg sm:text-2xl display font-medium leading-snug">“<span className="text-coral-dark">{day}</span>, <span className="text-coral-dark">{kind.toLowerCase()}</span>, <span className="text-coral-dark">{w}</span>”</div>
               <div className="mt-6 space-y-5">
                 {[['When', days, day, setDay], ['What kind of meeting', kinds, kind, setKind], ['Who is on the other side', who, w, setW]].map(([label, opts, val, set]) => (
                   <div key={label as string}><div className="text-sm font-bold mb-2">{label as string}</div>
                     <div className="flex flex-wrap gap-2">{(opts as string[]).map((o) => <button key={o} onClick={() => (set as (s: string) => void)(o)} className={cx('rounded-full px-4 h-10 text-sm font-semibold transition-colors', val === o ? 'bg-ink text-cream' : 'bg-sand text-ink-soft hover:bg-[#ECDFCB]')}>{o}</button>)}</div></div>))}
                 <div><div className="text-sm font-bold mb-2">What do you need to land?</div>
-                  <textarea value={topic} onChange={(e) => setTopic(e.target.value)} rows={2} aria-label="What you need to land" className="w-full rounded-2xl border-2 border-line bg-white p-4 outline-none focus:border-coral" /></div>
+                  <textarea value={topic} onChange={(e) => setTopic(e.target.value)} rows={2} aria-label="What you need to land" className="w-full rounded-2xl border-2 border-line bg-white p-4 outline-none focus:border-coral" />
+                  <Radar topic={`${topic}\n${agenda}`} onAsk={(q) => go('rehearsal', { scenario: 's2', opener: q })} /></div>
                 <div><div className="text-sm font-bold mb-2">Paste an agenda, if you have one</div>
                   <textarea value={agenda} onChange={(e) => setAgenda(e.target.value)} rows={3} placeholder="1. Cutover date&#10;2. Test environment&#10;3. Decision needed" aria-label="Meeting agenda" className="w-full rounded-2xl border-2 border-line bg-white p-4 outline-none focus:border-coral" /></div>
                 <div className="flex items-center justify-between flex-wrap gap-3"><div className="flex items-center gap-2 text-sm font-semibold text-ink-soft"><span className="rounded-full bg-sand px-3 py-1.5">15 minutes</span> tailored to this room</div>
@@ -85,5 +87,25 @@ export default function Prep() {
           </motion.div>)}
       </AnimatePresence>
     </Stagger>
+  )
+}
+
+function Radar({ topic, onAsk }: { topic: string; onAsk: (q: string) => void }) {
+  const claims = radar(topic)
+  if (!topic.trim()) return null
+  return (
+    <div className="mt-4 rounded-2xl bg-cream p-4">
+      <div className="text-xs font-bold uppercase tracking-[0.14em] text-ink-mute">Question radar</div>
+      {!claims.length && <p className="mt-2 text-sm font-semibold text-mint" role="status">This update has a number, a date, and an owner. A hard question is less likely.</p>}
+      <ul className="mt-2 space-y-3">
+        {claims.map((c) => (
+          <li key={c.issue} className="rounded-2xl bg-white border border-line p-3">
+            <p className="text-sm text-ink-soft">{c.why}</p>
+            <p className="mt-1 font-semibold">{c.question}</p>
+            <button type="button" className="mt-2 text-sm font-bold text-coral-dark underline min-h-11" onClick={() => onAsk(c.question)}>Rehearse this question</button>
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }

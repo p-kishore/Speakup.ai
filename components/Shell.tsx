@@ -11,9 +11,9 @@ import { Btn, Logo, cx } from './ui'
 
 const items: { label: string; icon: typeof Home; screens: Screen[]; to: Screen }[] = [
   { label: 'Today', icon: Home, screens: ['home'], to: 'home' },
-  { label: 'Practice', icon: Mic2, screens: ['scenarios', 'rehearsal', 'culture', 'elevator'], to: 'scenarios' },
+  { label: 'Practice', icon: Mic2, screens: ['scenarios', 'rehearsal', 'culture', 'elevator', 'audiences'], to: 'scenarios' },
   { label: 'Listen', icon: Headphones, screens: ['accent'], to: 'accent' },
-  { label: 'Learn', icon: BookOpen, screens: ['frameworks', 'framework', 'videos', 'video', 'grammar', 'senior'], to: 'frameworks' },
+  { label: 'Learn', icon: BookOpen, screens: ['frameworks', 'framework', 'videos', 'video', 'grammar', 'senior', 'plain', 'stakeholders'], to: 'frameworks' },
   { label: 'Progress', icon: TrendingUp, screens: ['progress', 'weekly', 'compare'], to: 'progress' },
 ]
 

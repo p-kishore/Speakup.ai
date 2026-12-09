@@ -7,6 +7,8 @@ import { useNav } from '@/components/nav'
 import { usePractice } from '@/components/practice'
 import { transcribeTake, useRecorder } from '@/components/useRecorder'
 import { Btn, Card, Chip, CountUp, Meter, Ring, Waveform, cx } from '@/components/ui'
+import { ReadbackPanel } from '@/components/ReadbackPanel'
+import { PlainList } from '@/components/screens/PlainRoom'
 import { LiveStrip, PhraseUpgrades, RefusalCard, SayItBetter } from '@/components/SayItBetter'
 import { requestScore } from '@/lib/client-score'
 import { scoreGate } from '@/lib/honesty'
@@ -382,6 +384,7 @@ function ScoreView({ score, text, next }: { score: ScoreResult; text: string; ne
           <Card className="p-5"><div className="text-xs font-bold text-ink-mute uppercase tracking-wider">Delivery signals</div>
             <div className="mt-3 flex flex-wrap gap-2"><Chip tone="sun">Hedges · {score.hedgeCount}</Chip><Chip tone="mint">Fillers · {score.fillerCount}</Chip><Chip tone="iris">Pauses · {score.pauseCount}</Chip></div>
             <p className="text-[11px] text-ink-mute mt-3 leading-relaxed">Directional signals from your words and timing. Not a claim about confidence, and never an accent score.</p></Card>
+          <Card className="p-5"><div className="text-xs font-bold text-ink-mute uppercase tracking-wider mb-3">Plain for the room</div><PlainList text={text} /></Card>
         </div>
       </div>
       <div className="mt-6 flex justify-end"><Btn size="lg" onClick={next}>Next: Listen · 3 min <ArrowRight size={18} /></Btn></div>
@@ -392,6 +395,7 @@ function ScoreView({ score, text, next }: { score: ScoreResult; text: string; ne
 function Listen({ next }: { next: () => void }) {
   const { recordListen } = usePractice()
   const [playing, setPlaying] = useState(false)
+  const [heard, setHeard] = useState(false)
   const [rate, setRate] = useState(1)
   const [pick, setPick] = useState<number | null>(null)
   const text = 'Right, so we have fifteen days left and fifty thousand in budget. I need the sign-off by Friday.'
@@ -401,8 +405,9 @@ function Listen({ next }: { next: () => void }) {
   async function toggle() {
     if (playing) { stopPlayback(); setPlaying(false); return }
     setPlaying(true)
+    setHeard(true)
     const ok = await playVoice(text, { rate, lang: 'en-GB', accent: 'sc', onend: () => setPlaying(false) })
-    if (!ok) setPlaying(false)
+    if (!ok) { setPlaying(false) }
   }
   return (
     <div>
@@ -429,6 +434,7 @@ function Listen({ next }: { next: () => void }) {
         })}
       </div>
       {pick !== null && <div className="mt-4 rounded-3xl bg-white border border-line shadow-soft p-5"><div className="font-bold">{pick === correct ? 'Nice catch.' : 'Close. Teens and tens sound alike.'}</div><p className="mt-2 text-ink-soft">Listen for stress: <b>fif-TEEN</b> versus <b>FIF-ty</b>. Confirm aloud: “Fifteen one-five, or fifty five-zero?”</p></div>}
+      <ReadbackPanel clipId="session-glasgow" heard={heard} />
       <div className="mt-6 flex justify-end"><Btn size="lg" disabled={pick === null} aria-disabled={pick === null} className={pick === null ? 'opacity-40 pointer-events-none' : ''} onClick={next}>See today’s takeaway <ArrowRight size={18} /></Btn></div>
     </div>
   )

@@ -23,6 +23,13 @@ export default function Elevator() {
   const [phase, setPhase] = useState<'ready' | 'rec' | 'done'>('ready')
   const [left, setLeft] = useState(30)
   const [score, setScore] = useState<ScoreResult | null>(null)
+  const [practise, setPractise] = useState('')
+  useEffect(() => {
+    try {
+      const saved = sessionStorage.getItem('speakup.practise') || ''
+      if (saved) { setPractise(saved); sessionStorage.removeItem('speakup.practise') }
+    } catch { /* private mode */ }
+  }, [])
   const lock = useRef(false)
   useEffect(() => {
     if (phase !== 'rec') return
@@ -67,7 +74,7 @@ export default function Elevator() {
         <p className="text-ink-soft text-lg mt-2 max-w-2xl">Senior people give you half a minute. Headline, why it matters, the ask. We time each beat.</p></Rise>
 
       <Rise className="mt-6"><Card className="p-5 sm:p-6 bg-sun-soft border-sun/30">
-        <div className="flex items-start justify-between gap-3"><div className="min-w-0"><div className="text-xs font-bold uppercase tracking-wider text-[#7A4E00]">Your listener</div><div className="display text-2xl font-semibold mt-1">{p.who}</div><p className="text-ink-soft mt-1">{p.ask}</p></div>
+        <div className="flex items-start justify-between gap-3"><div className="min-w-0"><div className="text-xs font-bold uppercase tracking-wider text-[#7A4E00]">Your listener</div><div className="display text-2xl font-semibold mt-1">{p.who}</div><p className="text-ink-soft mt-1">{practise || p.ask}</p></div>
           {phase === 'ready' && <button onClick={() => setPi((pi + 1) % elevatorPrompts.length)} className="shrink-0 h-10 w-10 rounded-full bg-white grid place-items-center border border-line" aria-label="Shuffle prompt"><Shuffle size={16} /></button>}</div>
         <div className="mt-4 flex gap-2 flex-wrap">{R.beats.map((b) => <span key={b.k} className="rounded-full bg-white px-3 py-1 text-xs font-bold" style={{ color: toneHex[b.tone] }}>{b.k}</span>)}</div>
       </Card></Rise>

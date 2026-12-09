@@ -2,12 +2,14 @@ export type Screen =
   | 'landing' | 'onboarding' | 'home' | 'session' | 'scenarios' | 'rehearsal'
   | 'accent' | 'frameworks' | 'framework' | 'progress' | 'weekly' | 'prep'
   | 'grammar' | 'videos' | 'video' | 'senior' | 'culture' | 'elevator' | 'compare'
+  | 'audiences' | 'plain' | 'stakeholders'
 
 export interface Params {
   scenario?: string
   framework?: string
   id?: string
   mode?: string
+  opener?: string
 }
 
 export type Tone = 'coral' | 'iris' | 'mint' | 'sun'

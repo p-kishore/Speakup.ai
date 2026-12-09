@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react'
 import { usePractice } from '@/components/practice'
 import { Btn, Card, Chip, CodePill, Meter, Rise, Ring, Stagger, Waveform, cx, CountUp } from '@/components/ui'
 import { accents as accentSeed } from '@/data/data'
+import { ReadbackPanel } from '@/components/ReadbackPanel'
 import { speak, stopSpeak } from '@/lib/speech'
 
 type QType = 'dictation' | 'keypoint' | 'action' | 'number'
@@ -64,13 +65,14 @@ export default function Accent() {
   const [type, setType] = useState<QType>('number')
   const [speed, setSpeed] = useState(1)
   const [playing, setPlaying] = useState(false)
+  const [heard, setHeard] = useState(false)
   const [reveal, setReveal] = useState(false)
   const a = accents.find((x) => x.id === sel)
   const sorted = [...accents].sort((x, y) => x.acc - y.acc)
-  useEffect(() => { setReveal(false); setPlaying(false); stopSpeak() }, [type, sel])
+  useEffect(() => { setReveal(false); setPlaying(false); setHeard(false); stopSpeak() }, [type, sel])
   useEffect(() => { if (!playing) return; const t = setTimeout(() => setPlaying(false), 3800 / speed); return () => clearTimeout(t) }, [playing, speed])
   useEffect(() => () => stopSpeak(), [])
-  const play = () => { if (playing) { stopSpeak(); setPlaying(false) } else { speak(content[type].clip, { rate: speed, lang: sel === 'us' ? 'en-US' : sel === 'au' ? 'en-AU' : sel === 'in' ? 'en-IN' : 'en-GB' }); setPlaying(true) } }
+  const play = () => { if (playing) { stopSpeak(); setPlaying(false) } else { setHeard(true); speak(content[type].clip, { rate: speed, lang: sel === 'us' ? 'en-US' : sel === 'au' ? 'en-AU' : sel === 'in' ? 'en-IN' : 'en-GB' }); setPlaying(true) } }
   return (
     <Stagger className="mx-auto max-w-6xl px-5 lg:px-10 pt-6 lg:pt-10">
       <Rise><Chip tone="iris"><Headphones size={12} /> Accent trainer</Chip>
@@ -79,13 +81,13 @@ export default function Accent() {
 
       <Rise className="mt-6"><div className="rounded-[28px] bg-iris text-white p-5 sm:p-6 flex flex-wrap items-center gap-5">
         <div className="h-12 w-12 rounded-2xl bg-white/15 grid place-items-center"><TrendingUp /></div>
-        <div className="flex-1 min-w-[220px]"><div className="font-bold text-lg">Adaptive mix this week</div><div className="text-white/80 text-sm">40% Scottish, 30% Singaporean, 20% Irish, 10% your strongest. Chosen from your misses.</div></div>
+        <div className="flex-1 min-w-[220px]"><div className="font-bold text-lg">Adaptive mix this week</div><div className="text-white text-sm">40% Scottish, 30% Singaporean, 20% Irish, 10% your strongest. Chosen from your misses.</div></div>
         <Btn variant="white" onClick={() => setSel('mix')}><Shuffle size={16} /> Use adaptive mix</Btn></div></Rise>
 
       <div className="mt-6 grid grid-cols-1 lg:grid-cols-[1fr_1.1fr] gap-5 items-start">
         <Rise>
           <Card className="p-5">
-            <div className="flex items-center justify-between mb-3"><h3 className="font-bold">Pick an accent</h3><span className="text-xs text-ink-mute font-semibold">Listening accuracy</span></div>
+            <div className="flex items-center justify-between mb-3"><h2 className="font-bold">Pick an accent</h2><span className="text-xs text-ink-mute font-semibold">Listening accuracy</span></div>
             <div className="grid grid-cols-2 gap-2.5">
               {accents.map((x, i) => { const on = sel === x.id; return (
                 <motion.button key={x.id} whileTap={{ scale: 0.97 }} onClick={() => setSel(x.id)} className={cx('relative text-left rounded-2xl border-2 p-3 transition-colors', on ? 'border-iris bg-iris-soft' : 'border-line bg-white hover:border-ink/20')}>
@@ -109,24 +111,25 @@ export default function Accent() {
 
             <div className="mt-4 rounded-3xl bg-ink text-cream p-5">
               <div className="flex items-center gap-4">
-                <motion.button whileTap={{ scale: 0.9 }} onClick={play} className="h-14 w-14 shrink-0 rounded-full bg-iris text-white grid place-items-center">{playing ? <Pause size={22} fill="currentColor" /> : <Play size={22} fill="currentColor" className="ml-0.5" />}</motion.button>
+                <motion.button whileTap={{ scale: 0.9 }} onClick={play} aria-label={playing ? 'Pause clip' : 'Play clip'} className="h-14 w-14 shrink-0 rounded-full bg-iris text-white grid place-items-center">{playing ? <Pause size={22} fill="currentColor" /> : <Play size={22} fill="currentColor" className="ml-0.5" />}</motion.button>
                 <div className="flex-1"><Waveform active={playing} bars={40} height={48} color="#8E83FF" speed={speed} /></div>
               </div>
               <div className="mt-4">
                 <div className="flex justify-between text-xs font-semibold text-cream/60 mb-1"><span>0.6× slow</span><span className="text-white text-sm font-bold">{speed.toFixed(2)}× speed</span><span>1.5× fast</span></div>
-                <input type="range" min={0.6} max={1.5} step={0.05} value={speed} onChange={(e) => setSpeed(+e.target.value)} className="w-full" style={{ accentColor: '#8E83FF' }} />
+                <input type="range" min={0.6} max={1.5} step={0.05} value={speed} onChange={(e) => setSpeed(+e.target.value)} aria-label="Playback speed" className="w-full" style={{ accentColor: '#8E83FF' }} />
               </div>
               <button onClick={() => setReveal(!reveal)} className="mt-2 text-sm font-semibold text-cream/80 flex items-center gap-1.5"><Eye size={15} /> {reveal ? 'Hide' : 'Reveal'} transcript</button>
               <AnimatePresence>{reveal && <motion.p initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="text-cream/90 mt-2 overflow-hidden">“{content[type].clip}”</motion.p>}</AnimatePresence>
             </div>
 
             <div className="mt-5"><Quiz type={type} onAnswer={(ok) => { if (sel !== 'mix') recordListen(sel, ok) }} /></div>
+            <ReadbackPanel clipId={type === 'dictation' ? 'dictation' : type === 'keypoint' ? 'keypoint' : type === 'action' ? 'action' : 'number'} heard={heard} />
           </Card>
         </Rise>
       </div>
 
       <Rise className="mt-5"><Card className="p-5 sm:p-6">
-        <h3 className="font-bold text-lg">Where you struggle most</h3>
+        <h2 className="font-bold text-lg">Where you struggle most</h2>
         <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-3">{sorted.slice(0, 3).map((x, i) => (
           <div key={x.id} className="rounded-2xl bg-cream p-4 flex items-center gap-4"><Ring value={x.acc} size={64} stroke={8} color="#F4623A" delay={i * 0.1}><span className="text-sm font-bold"><CountUp to={x.acc} suffix="%" /></span></Ring>
             <div><div className="font-semibold">{x.name}</div><div className="text-xs text-mint font-semibold">+{x.delta} pts this month</div></div></div>))}</div>

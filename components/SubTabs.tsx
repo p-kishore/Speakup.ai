@@ -12,9 +12,12 @@ const groups: Record<'learn' | 'practice' | 'progress', Tab[]> = {
     { label: 'Videos', to: 'videos', screens: ['videos', 'video'], isNew: true },
     { label: 'Grammar', to: 'grammar', screens: ['grammar'], isNew: true },
     { label: 'Say it senior', to: 'senior', screens: ['senior'], isNew: true },
+    { label: 'Plain language', to: 'plain', screens: ['plain'], isNew: true },
+    { label: 'Stakeholders', to: 'stakeholders', screens: ['stakeholders'], isNew: true },
   ],
   practice: [
     { label: 'Scenarios', to: 'scenarios', screens: ['scenarios'] },
+    { label: 'For the listener', to: 'audiences', screens: ['audiences'], isNew: true },
     { label: 'Culture drills', to: 'culture', screens: ['culture'], isNew: true },
     { label: '30-sec explain', to: 'elevator', screens: ['elevator'], isNew: true },
   ],

@@ -184,7 +184,7 @@ function Plan({ role, goals: g, onDone }: { role: string; goals: string[]; onDon
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="mt-8 mx-auto max-w-md rounded-[28px] bg-ink text-cream p-6 text-left shadow-pop">
           <Chip tone="coral">Week 1 focus</Chip>
           <p className="display text-2xl mt-3 font-semibold">Answer first, then silence over fillers.</p>
-          <p className="text-cream/80 text-sm mt-2">For a {role.toLowerCase()} with {g.length || 'a few'} goals. Ten minutes: you hear yourself back, get one clearer line, and we only score a real answer. Tomorrow’s plan follows whatever was hard.</p>
+          <p className="text-cream/80 text-sm mt-2">For a {role.toLowerCase()} with {g.length || 'a few'} goals. Ten minutes: hear yourself back, get one clearer line, and only a real answer is scored. Tomorrow’s plan follows what was hard. You will also read a fact back, shape an update for the room, and rehearse the question they will ask.</p>
           <Btn className="w-full mt-5" size="lg" onClick={onDone}>Go to my dashboard <ArrowRight size={18} /></Btn>
         </motion.div>
       )}

@@ -12,8 +12,9 @@ import { frameworks, scenarios } from '@/data/data'
 import { LiveStrip, PhraseUpgrades, SayItBetter } from '@/components/SayItBetter'
 import { requestScore } from '@/lib/client-score'
 import { scoreGate } from '@/lib/honesty'
-import { recognitionNotice } from '@/lib/recognition'
 import { rememberLoop, snapshotOf, workplaceRewrite, type LoopSnapshot } from '@/lib/loops'
+import { recognitionNotice } from '@/lib/recognition'
+import { RECOVERY_PHRASES, scoreRecovery, type RecoveryScore } from '@/lib/recovery'
 import { scoreAll } from '@/lib/scoring'
 import { personalizeScenario } from '@/lib/personalize'
 import { playVoice, stopPlayback } from '@/lib/speech'
@@ -30,12 +31,14 @@ export default function Rehearsal() {
   const sc = useMemo(() => personalizeScenario(base, state.meetings, !state.sample), [base, state.meetings, state.sample])
   const fw = frameworks.find((f) => f.id === sc.framework)!
   const scriptedUser = [sc.script.user0, sc.script.user1, sc.script.user2]
-  const [msgs, setMsgs] = useState<Msg[]>([{ who: 'ai', text: sc.script.ai0 }])
+  const [msgs, setMsgs] = useState<Msg[]>([{ who: 'ai', text: params.opener || sc.script.ai0 }])
   const [status, setStatus] = useState<'await' | 'recording' | 'thinking' | 'speaking' | 'done' | 'repair'>('await')
   const [draft, setDraft] = useState('')
   const [lastAudio, setLastAudio] = useState<string | undefined>()
   const [lastLoop, setLastLoop] = useState<{ text: string; rewrite: string; reason: string; before: LoopSnapshot; after?: LoopSnapshot } | null>(null)
   const [repairWhy, setRepairWhy] = useState('')
+  const [recovery, setRecovery] = useState<RecoveryScore | null>(null)
+  const interruptAt = useRef<number | null>(null)
   const [voice, setVoice] = useState(false)
   const [dials, setDials] = useState({ Accent: 2, Pace: 2, Interruptions: sc.level, Hostility: sc.stakes === 'High' ? 2 : 1 })
   const [hint, setHint] = useState<string | null>(null)
@@ -63,6 +66,11 @@ export default function Rehearsal() {
       setRepairWhy(gate.ok ? 'Say a full sentence so this turn can count.' : gate.reason)
       setStatus('repair')
       return
+    }
+    const prev = msgs[msgs.length - 1]
+    if (prev?.who === 'ai' && prev.int) {
+      const elapsed = interruptAt.current ? (performance.now() - interruptAt.current) / 1000 : undefined
+      setRecovery(scoreRecovery({ interruption: prev.text, reply: clean, elapsedSec: elapsed }))
     }
     const history = [...msgs, { who: 'user' as const, text: clean }]
     const local = scoreAll({ text: clean, durationSec: Math.max(8, clean.split(/\s+/).length / 2.2) })
@@ -94,6 +102,7 @@ export default function Rehearsal() {
     const data = await res.json()
     setHint(data.hint || sc.script.hint)
     const reply: Msg = { who: 'ai', text: data.text || sc.script.ai2, int: Boolean(data.interruption) }
+    if (reply.int) interruptAt.current = performance.now()
     const next = [...history, reply]
     setMsgs(next)
     if (next.filter((m) => m.who === 'user').length >= 3) {
@@ -156,9 +165,11 @@ export default function Rehearsal() {
     setHint(null)
     setDebrief(null)
     setScore(null)
+    setRecovery(null)
     setLastLoop(null)
     setDraft('')
     setRepairWhy('')
+    interruptAt.current = null
   }
 
   return (
@@ -186,6 +197,10 @@ export default function Rehearsal() {
                 <div className="rounded-2xl bg-cream p-3"><div className="text-[11px] font-bold text-ink-mute uppercase">Tone</div><div className="font-semibold leading-tight mt-0.5">{sc.tone}</div></div>
                 <div className="rounded-2xl bg-cream p-3"><div className="text-[11px] font-bold text-ink-mute uppercase">Stakes</div><div className="font-semibold mt-0.5">{sc.stakes}</div></div>
               </div>
+            </Card>
+            <Card className="p-5">
+              <div className="text-xs font-bold text-ink-mute uppercase tracking-wider mb-2">If they cut in</div>
+              <ul className="space-y-2">{RECOVERY_PHRASES.map((p) => <li key={p.when} className="text-sm"><b>{p.when}.</b> {p.line}</li>)}</ul>
             </Card>
             <Card className="p-5 hidden sm:block">
               <div className="text-xs font-bold text-ink-mute uppercase tracking-wider mb-3">Difficulty dials</div>
@@ -223,6 +238,12 @@ export default function Rehearsal() {
                 <SayItBetter transcript={lastLoop.text} rewrite={lastLoop.rewrite} reason={lastLoop.reason} before={lastLoop.before} after={lastLoop.after} audioUrl={lastAudio} onAgain={() => { setStatus('await') }} />
               )}
               {lastLoop && <PhraseUpgrades transcript={lastLoop.text} onRespeak={() => setStatus('await')} />}
+              {recovery && (
+                <div className="rounded-2xl border border-line bg-white p-4" role="status">
+                  <div className="font-bold">Hold the floor</div>
+                  <ul className="mt-2 space-y-1 text-sm">{recovery.signals.map((s) => <li key={s.id}><span className={s.ok ? 'text-mint font-bold' : 'text-coral-dark font-bold'}>{s.ok ? 'Yes' : 'Not yet'}</span> · {s.label}. {s.note}</li>)}</ul>
+                </div>
+              )}
               {rec.error && <div role="alert" className="rounded-2xl bg-coral-soft text-coral-dark px-4 py-3 text-sm font-semibold">{rec.error}</div>}
             </div>
             <div className="shrink-0 border-t border-line bg-white p-4">
