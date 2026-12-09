@@ -1,20 +1,21 @@
 'use client'
 
 import { motion } from 'framer-motion'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { ArrowRight, AudioLines, CalendarClock, Check, Clock, Feather, Flame, Globe2, Headphones, Mic, Play, PlayCircle, Sparkles, Target, TrendingUp, Wand2, Zap } from 'lucide-react'
 import { useNav } from '@/components/nav'
 import { usePractice } from '@/components/practice'
 import { Btn, Card, Chip, CountUp, Meter, Ring, Rise, Stagger, cx } from '@/components/ui'
 import { accents, frameworks } from '@/data/data'
 import { formatLongDate, greeting, weekdayNarrows } from '@/lib/progress'
+import { loadPatterns, planFor, samplePlanEvents, type PlanItem } from '@/lib/plan'
 import type { Params, Screen } from '@/lib/types'
 
 const newTiles: { t: string; d: string; cta: string; to: Screen; p?: Params; i: typeof Mic; c: string }[] = [
   { t: 'Today’s grammar fix', d: '“Discuss about” → “discuss”. Taken from Saturday’s drill.', cta: 'Open grammar coach', to: 'grammar', i: Feather, c: 'bg-mint-soft text-mint' },
   { t: 'Video techniques', d: 'Julian Treasure on the vocal toolbox, plus a drill to try it.', cta: 'Watch and practise', to: 'videos', i: PlayCircle, c: 'bg-coral-soft text-coral-dark' },
   { t: 'Say it senior', d: 'Turn a hedged sentence or an email into a crisp spoken line.', cta: 'Rewrite a sentence', to: 'senior', i: Wand2, c: 'bg-iris-soft text-iris' },
-  { t: 'Culture drills', d: 'Push back the way London, Chicago, Berlin or Tokyo will hear it.', cta: 'Start with the UK', to: 'culture', i: Globe2, c: 'bg-sun-soft text-[#9A6400]' },
+  { t: 'Culture drills', d: 'Push back the way London, Chicago, Berlin or Tokyo will hear it.', cta: 'Start with the UK', to: 'culture', i: Globe2, c: 'bg-sun-soft text-[#7A4E00]' },
   { t: '30-second explain', d: 'Headline, why, ask. Beat the clock for a new CFO.', cta: 'Start the clock', to: 'elevator', i: Zap, c: 'bg-coral-soft text-coral-dark' },
   { t: 'Before vs after', d: 'Week 1 vs week 8: fillers from 9.2 to 1.1 per minute.', cta: 'Hear the difference', to: 'compare', i: AudioLines, c: 'bg-mint-soft text-mint' },
 ]
@@ -24,7 +25,14 @@ export default function Home() {
   const { state, ready } = usePractice()
   const user = state.profile
   const [clock, setClock] = useState<Date | null>(null)
+  const [ownPlan, setOwnPlan] = useState<PlanItem[] | null>(null)
+  const samplePlan = useMemo(() => planFor(samplePlanEvents()), [])
   useEffect(() => { setClock(new Date()) }, [])
+  useEffect(() => {
+    if (state.sample) return
+    setOwnPlan(planFor(loadPatterns()))
+  }, [state.sample, state.sessionsTotal])
+  const tomorrow = state.sample ? samplePlan : (ownPlan ?? planFor([]))
   const week = clock ? weekdayNarrows(clock) : ['M', 'T', 'W', 'T', 'F', 'S', 'S']
   const listening = accents.map((a) => ({ ...a, acc: state.listening[a.id]?.acc ?? (state.sample ? a.acc : 0) }))
   const weak = [...listening].sort((a, b) => a.acc - b.acc)[0] || accents[0]
@@ -36,6 +44,25 @@ export default function Home() {
           <h1 className="display text-4xl sm:text-5xl font-semibold mt-1">{clock ? greeting(clock) : 'Hello'}, {user.name}.</h1></div>
         <Btn variant="white" className="shrink-0" onClick={() => go('prep')}><CalendarClock size={17} /> <span className="sm:hidden">Thursday prep</span><span className="hidden sm:inline">Thursday prep ready</span></Btn>
       </Rise>
+
+      {tomorrow.length > 0 && (
+        <Rise className="mt-6">
+          <Card className="p-5 sm:p-6">
+            <Chip tone="iris">Tomorrow’s 10 minutes</Chip>
+            <h2 className="display text-2xl sm:text-3xl font-semibold mt-2">{tomorrow.length === 1 && tomorrow[0].title === 'Answer first' ? 'Start with one clear habit.' : 'Built from this week’s weak spots.'}</h2>
+            <ul className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+              {tomorrow.map((item) => (
+                <li key={item.title}>
+                  <button type="button" onClick={() => go(item.to, item.params)} className="w-full text-left rounded-2xl bg-cream hover:bg-sand p-4 min-h-11">
+                    <div className="flex items-center justify-between gap-2"><span className="font-bold">{item.title}</span><span className="text-xs font-semibold text-ink-mute">{item.minutes} min</span></div>
+                    <p className="text-sm text-ink-soft mt-1">{item.reason}</p>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        </Rise>
+      )}
 
       <div className="mt-8 grid grid-cols-1 lg:grid-cols-[1.6fr_1fr] gap-5">
         {/* Next best action */}

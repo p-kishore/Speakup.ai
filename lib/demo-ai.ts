@@ -33,12 +33,14 @@ export function demoStakeholderReply(input: {
     else text = interruption
       ? `Sorry to cut in. Give me the date first. You opened with “${snippet}”.`
       : scripted[0]
-  } else {
+  } else if (userTurns === 2) {
     text = hard
-      ? `Fine. What is the one risk I am taking if I say yes?`
+      ? 'Fine. What is the one risk I am taking if I say yes?'
       : sc.script.ai2
+  } else {
+    text = 'Good. I have the ask. I’ll decide from here.'
   }
-  const done = userTurns >= 2
+  const done = userTurns >= 3
   return { text, interruption, hint: sc.script.hint, done, persona: sc.who }
 }
 
@@ -55,7 +57,7 @@ export function demoDebrief(score: Pick<ScoreResult, 'structure' | 'fillersPerMi
 export function demoRewrite(text: string) {
   const preset = rewrites.find((r) => r.before.trim() === text.trim())
   if (preset) return { after: preset.after, changes: preset.changes, beats: undefined as { k: string; t: string }[] | undefined }
-  const hedges = /\b(basically|actually|just|kind of|sort of|i think|i feel like|maybe|slightly|a little bit|if that'?s okay|so)\b[,]?\s*/gi
+  const hedges = /\b(basically|actually|just|kind of|sort of|i think|i feel like|maybe|slightly|a little bit|if that'?s okay|so|um|uh|er|ah|erm|hmm)\b[,]?\s*/gi
   let s = text
     .replace(hedges, '')
     .replace(/kindly do the needful/gi, 'Could you take care of this')
