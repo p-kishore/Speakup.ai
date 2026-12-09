@@ -200,8 +200,15 @@ export default function Rehearsal() {
               <div className="flex items-center gap-2"><Chip tone="iris">{fw.name}</Chip><span className="text-xs text-ink-mute font-semibold">Level <Dots n={sc.level} /></span></div>
               <div className="text-xs font-semibold text-ink-mute">Turn {Math.min(userTurns + 1, 3)} of 3 · thread kept</div>
             </div>
-            <p className="px-5 py-2 text-xs text-ink-mute border-b border-line">{recognitionNotice(rec.onDevice)}</p>
-            <div ref={scroller} className="flex-1 overflow-y-auto p-5 space-y-3 no-scrollbar" aria-live="polite">
+            <div className="shrink-0 border-b border-line bg-white px-5 py-3">
+              <p className="text-xs leading-5 text-ink-mute">{recognitionNotice(rec.onDevice)}</p>
+            </div>
+            <div
+              ref={scroller}
+              className="min-h-0 flex-1 space-y-3 overflow-y-auto px-5 pb-5 pt-4 no-scrollbar"
+              style={{ maskImage: 'linear-gradient(to bottom, transparent 0, #000 14px)', WebkitMaskImage: 'linear-gradient(to bottom, transparent 0, #000 14px)' }}
+              aria-live="polite"
+            >
               {msgs.map((t, i) => (
                 <motion.div key={i} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className={cx('max-w-[88%] sm:max-w-[78%]', t.who === 'user' && 'ml-auto')}>
                   {t.int && <div className="flex items-center gap-1.5 text-xs font-bold text-coral-dark mb-1"><AlertTriangle size={13} /> Interruption</div>}
@@ -218,7 +225,7 @@ export default function Rehearsal() {
               {lastLoop && <PhraseUpgrades transcript={lastLoop.text} onRespeak={() => setStatus('await')} />}
               {rec.error && <div role="alert" className="rounded-2xl bg-coral-soft text-coral-dark px-4 py-3 text-sm font-semibold">{rec.error}</div>}
             </div>
-            <div className="border-t border-line p-4 bg-white">
+            <div className="shrink-0 border-t border-line bg-white p-4">
               {(status === 'await' || status === 'recording') && (
                 <div className="flex flex-col items-center gap-2">
                   {status === 'recording' ? (
